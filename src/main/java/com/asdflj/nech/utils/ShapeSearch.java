@@ -25,9 +25,11 @@ import com.asdflj.nech.proxy.ClientProxy;
  *   ds;a         -> 东（双拼 ds，形码 a）
  *   xl;mxiids;axi -> 想(xl;mx) + 吃(ii) + 东(ds;a) + 西(xi)
  *   4xjb;raxmlj  -> 字面量 4x + 金(jb;ra) + 线缆(xm lj)
+ *   4x`xmlj      -> 4x + 任意一个汉字 + 线缆
+ *   `ra          -> 任意一个形码为 ra 的汉字（不知道读音时用）
  * </pre>
  *
- * 带分号的 token 才会进入这里；不带分号的 token 仍然走原来的 PinIn 双拼/全拼逻辑。
+ * 带分号或反引号的 token 才会进入这里；其他 token 仍然走原来的 PinIn 双拼/全拼逻辑。
  */
 public final class ShapeSearch {
 
@@ -35,6 +37,7 @@ public final class ShapeSearch {
 
     private static final Map<String, Set<Character>> CODE_TO_CHARS = new HashMap<>();
     private static final Map<Character, Set<String>> CHAR_TO_SHAPES = new HashMap<>();
+    private static final Map<String, Set<Character>> SHAPE_TO_CHARS = new HashMap<>();
     private static final Map<String, Set<Character>> ALLOWED_CACHE = new ConcurrentHashMap<>();
 
     private static volatile boolean loaded = false;
@@ -47,7 +50,7 @@ public final class ShapeSearch {
             return false;
         }
         String s = query.toString();
-        if (s.indexOf(';') < 0 || s.startsWith(";")) {
+        if ((s.indexOf(';') < 0 && s.indexOf('`') < 0) || s.startsWith(";")) {
             return false;
         }
         return KeyboardMode.isShapeMarkerEnabled();
@@ -64,7 +67,7 @@ public final class ShapeSearch {
         }
         String token = query.toString()
             .toLowerCase(Locale.ROOT);
-        if (!hasShapeMarker(token)) {
+        if (!hasWildcardOrShape(token)) {
             return null;
         }
 
@@ -91,6 +94,27 @@ public final class ShapeSearch {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < token.length();) {
             char c = token.charAt(i);
+            if (c == '`') {
+                int next = i + 1;
+                boolean explicitShape = next < token.length() && token.charAt(next) == ';';
+                int shapeStart = explicitShape ? next + 1 : next;
+                int skip = 0;
+                for (int len = MAX_SHAPE_LENGTH; len >= 1; len--) {
+                    if (shapeStart + len <= token.length()) {
+                        String shape = token.substring(shapeStart, shapeStart + len);
+                        if (isAsciiLower(shape) && !allowedByShape(shape).isEmpty()) {
+                            skip = len;
+                            break;
+                        }
+                    }
+                }
+                if (skip > 0) {
+                    i = shapeStart + skip;
+                    continue;
+                }
+                i = next;
+                continue;
+            }
             if (c == ';' && i >= 2) {
                 String code = token.substring(i - 2, i);
                 int skip = 0;
@@ -137,6 +161,38 @@ public final class ShapeSearch {
 
         char nameChar = name.charAt(namePos);
 
+        // Backtick forms:
+        // ` -> any one Han character (whole code wildcard)
+        // `ra -> any character with shape ra
+        // `;ra -> same, explicit separator
+        if (token.charAt(tokenPos) == '`') {
+            int next = tokenPos + 1;
+            boolean explicitShape = next < token.length() && token.charAt(next) == ';';
+            int shapeStart = explicitShape ? next + 1 : next;
+            for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
+                if (shapeStart + len > token.length()) {
+                    break;
+                }
+                String shape = token.substring(shapeStart, shapeStart + len);
+                if (!isAsciiLower(shape)) {
+                    continue;
+                }
+                Set<Character> allowed = allowedByShape(shape);
+                if (allowed.isEmpty()) {
+                    continue;
+                }
+                if (allowed.contains(nameChar) && matchFrom(token, shapeStart + len, name, namePos + 1, memo)) {
+                    memo.put(key, Boolean.TRUE);
+                    return true;
+                }
+            }
+            if (!explicitShape && CHAR_TO_SHAPES.containsKey(nameChar)
+                && matchFrom(token, next, name, namePos + 1, memo)) {
+                memo.put(key, Boolean.TRUE);
+                return true;
+            }
+        }
+
         // Try a 双拼 unit first, so a valid code is not accidentally eaten as literal text.
         if (tokenPos + 2 <= token.length()) {
             String code = token.substring(tokenPos, tokenPos + 2);
@@ -182,7 +238,10 @@ public final class ShapeSearch {
         return false;
     }
 
-    private static boolean hasShapeMarker(String token) {
+    private static boolean hasWildcardOrShape(String token) {
+        if (token.indexOf('`') >= 0) {
+            return true;
+        }
         for (int i = 0; i < token.length(); i++) {
             if (token.charAt(i) != ';' || i < 2) {
                 continue;
@@ -202,6 +261,11 @@ public final class ShapeSearch {
             }
         }
         return false;
+    }
+
+    private static Set<Character> allowedByShape(String shape) {
+        Set<Character> chars = SHAPE_TO_CHARS.get(shape);
+        return chars == null ? Collections.emptySet() : chars;
     }
 
     private static Set<Character> allowedChars(String code, String shape) {
@@ -270,6 +334,8 @@ public final class ShapeSearch {
                     if (shape.length() >= 1 && shape.length() <= MAX_SHAPE_LENGTH) {
                         CHAR_TO_SHAPES.computeIfAbsent(c, ignored -> new HashSet<>())
                             .add(shape);
+                        SHAPE_TO_CHARS.computeIfAbsent(shape, ignored -> new HashSet<>())
+                            .add(c);
                     }
                 }
             }
