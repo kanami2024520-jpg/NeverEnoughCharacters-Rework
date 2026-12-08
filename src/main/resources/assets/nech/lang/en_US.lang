@@ -16,9 +16,17 @@ nei.options.nech.lua_script=允许运行自定义lua脚本
 nei.options.nech.lua_script.true=是
 nei.options.nech.lua_script.false=否
 
-nei.options.nech.shape_marker=Enable shuangpin + shape marker (separated by ;)
-nei.options.nech.shape_marker.true=On
-nei.options.nech.shape_marker.false=Off
+nei.options.nech.keyboard_mode=Keyboard mode
+nei.options.nech.keyboard_mode.0=Quanpin
+nei.options.nech.keyboard_mode.1=Xiaohe shuangpin + shape helper
+nei.options.nech.keyboard_mode.2=Xiaohe shuangpin
+nei.options.nech.keyboard_mode.3=Ziranma shuangpin
+nei.options.nech.keyboard_mode.4=Daqian
+nei.options.nech.keyboard_mode.5=Sogou shuangpin
+nei.options.nech.keyboard_mode.6=Guobiao shuangpin
+nei.options.nech.keyboard_mode.7=Microsoft shuangpin
+nei.options.nech.keyboard_mode.8=Pinyin++ shuangpin
+nei.options.nech.keyboard_mode.9=Ziguang shuangpin
 
 nech.message.lua_script.reload=重新加载lua脚本
 nech.message.lua_script.done=加载结束

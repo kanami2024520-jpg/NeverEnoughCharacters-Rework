@@ -14,8 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.asdflj.nech.integration.nei.ButtonConstants;
-import com.asdflj.nech.integration.nei.NEIConfig;
+import com.asdflj.nech.integration.nei.KeyboardMode;
 import com.asdflj.nech.proxy.ClientProxy;
 
 /**
@@ -55,12 +54,7 @@ public final class ShapeSearch {
         if (s.indexOf(';') < 0 || s.startsWith(";")) {
             return false;
         }
-        try {
-            return NEIConfig.getConfigValue(ButtonConstants.SHAPE_MARKER);
-        } catch (Throwable ignored) {
-            // NEI config may not be ready during very early startup; default to enabled.
-            return true;
-        }
+        return KeyboardMode.isShapeMarkerEnabled();
     }
 
     /**

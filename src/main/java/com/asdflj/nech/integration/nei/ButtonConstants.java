@@ -7,6 +7,6 @@ public interface ButtonConstants {
     String VOLTAGE = "nech.contain_with_voltage";
     String LUA_SCRIPT = "nech.lua_script";
     String LUA_SCRIPTS = "nech.lua_scripts";
-    String SHAPE_MARKER = "nech.shape_marker";
+    String KEYBOARD_MODE = "nech.keyboard_mode";
 
 }

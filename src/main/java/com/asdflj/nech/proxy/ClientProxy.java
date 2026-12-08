@@ -1,8 +1,5 @@
 package com.asdflj.nech.proxy;
 
-import static com.asdflj.nech.NechConfig.KeyboardType;
-import static com.asdflj.nech.NechConfig.setKeyboard;
-
 import java.io.File;
 
 import net.minecraft.client.Minecraft;
@@ -15,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 
 import com.asdflj.nech.NechCommand;
 import com.asdflj.nech.NechConfig;
+import com.asdflj.nech.integration.nei.KeyboardMode;
 import com.asdflj.nech.utils.PinInPlugin;
 
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
@@ -44,6 +42,6 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void postInit(FMLPostInitializationEvent event) {
         super.postInit(event);
-        setKeyboard(KeyboardType);
+        KeyboardMode.applySelected();
     }
 }
