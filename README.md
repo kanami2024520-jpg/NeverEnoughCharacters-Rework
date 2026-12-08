@@ -6,32 +6,32 @@
 
 默认开启，可在 NEI 的选项里关闭，关闭后就是普通的双拼模式。
 
-给任意一个单字加 1~2 位形码，用 `:` 分隔：
+给任意一个单字加 1~2 位形码，用 `;` 分隔（不用按 Shift）：
 
 ```text
-hljb:ra ingot
+hljb;ra ingot
 ```
 
 表示：
 
 ```text
 hljb   -> 黄金（黄 hl + 金 jb）
-:ra    -> 最后一个匹配到的字“金”的形码是 ra
+;ra    -> 最后一个匹配到的字“金”的形码是 ra
 ingot  -> 普通英文搜索词，保持原样
 ```
 
 也支持多个标记连续写：
 
 ```text
-xl:mxiids:axi
+xl;mxiids;axi
 ```
 
 拆开是：
 
 ```text
-xl:mx   -> 想
+xl;mx   -> 想
 ii      -> 吃
-ds:a    -> 东
+ds;a    -> 东
 xi      -> 西
 ```
 
@@ -39,9 +39,9 @@ xi      -> 西
 
 注意：
 
-- 带 `:` 的 token 使用**每个字完整的两键双拼 + 可选形码**；
+- 带 `;` 的 token 使用**每个字完整的两键双拼 + 可选形码**；
 - 不支持小鹤音形的词级缩写（例如 `dxug` 代表“大学生”）；
-- 不带 `:` 的 token 完全保持原来的双拼/全拼/英文匹配逻辑；
+- 不带 `;` 的 token 完全保持原来的双拼/全拼/英文匹配逻辑；
 - `MV`、`HV`、`LV`、`ULV` 等英文/数字 token 会按原样参与匹配。
 
 形码表由 `scripts/generate_shape_dict.py` 从 [rime-flypy](https://github.com/cubercsl/rime-flypy) 生成。

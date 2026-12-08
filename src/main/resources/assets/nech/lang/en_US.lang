@@ -16,7 +16,7 @@ nei.options.nech.lua_script=允许运行自定义lua脚本
 nei.options.nech.lua_script.true=是
 nei.options.nech.lua_script.false=否
 
-nei.options.nech.shape_marker=Enable shuangpin + shape marker (separated by :)
+nei.options.nech.shape_marker=Enable shuangpin + shape marker (separated by ;)
 nei.options.nech.shape_marker.true=On
 nei.options.nech.shape_marker.false=Off
 

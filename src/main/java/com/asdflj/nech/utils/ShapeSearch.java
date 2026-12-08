@@ -21,15 +21,15 @@ import com.asdflj.nech.proxy.ClientProxy;
 /**
  * 小鹤音形“双拼 + 形码”标记搜索。
  *
- * 支持在普通双拼中给任意一个单字附加 1~2 位形码，用冒号分隔：
+ * 支持在普通双拼中给任意一个单字附加 1~2 位形码，用分号分隔：
  *
  * <pre>
- *   xl:mx        -> 想（双拼 xl，形码 mx）
- *   ds:a         -> 东（双拼 ds，形码 a）
- *   xl:mxiids:axi -> 想(xl:mx) + 吃(ii) + 东(ds:a) + 西(xi)
+ *   xl;mx        -> 想（双拼 xl，形码 mx）
+ *   ds;a         -> 东（双拼 ds，形码 a）
+ *   xl;mxiids;axi -> 想(xl;mx) + 吃(ii) + 东(ds;a) + 西(xi)
  * </pre>
  *
- * 带冒号的 token 才会进入这里；不带冒号的 token 仍然走原来的 PinIn 双拼/全拼逻辑。
+ * 带分号的 token 才会进入这里；不带分号的 token 仍然走原来的 PinIn 双拼/全拼逻辑。
  */
 public final class ShapeSearch {
 
@@ -52,7 +52,7 @@ public final class ShapeSearch {
             return false;
         }
         String s = query.toString();
-        if (s.indexOf(':') < 0 || s.startsWith(":")) {
+        if (s.indexOf(';') < 0 || s.startsWith(";")) {
             return false;
         }
         try {
@@ -136,7 +136,7 @@ public final class ShapeSearch {
         }
 
         int next = pos + 2;
-        if (next < token.length() && token.charAt(next) == ':') {
+        if (next < token.length() && token.charAt(next) == ';') {
             int shapeStart = next + 1;
             for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
                 if (shapeStart + len > token.length()) {

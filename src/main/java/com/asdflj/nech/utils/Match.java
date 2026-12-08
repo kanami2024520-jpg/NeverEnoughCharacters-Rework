@@ -211,7 +211,7 @@ public class Match {
 
     public static ImmutablePair<Integer, Integer> highlightRange(String text, String query) {
         if (text == null || text.isEmpty() || query == null || query.isEmpty()) return null;
-        if (query.indexOf(':') >= 0) {
+        if (query.indexOf(';') >= 0) {
             String stripped = ShapeSearch.toShuangpinQuery(query);
             if (stripped != null) {
                 query = stripped;
