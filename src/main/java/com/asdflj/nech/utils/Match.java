@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 
 import com.asdflj.nech.NechConfig;
+import com.asdflj.nech.integration.nei.KeyboardMode;
 import com.asdflj.nech.proxy.ClientProxy;
 import com.google.common.collect.ImmutableSet;
 
@@ -175,14 +176,15 @@ public class Match {
     }
 
     public static void refresh() {
+        boolean fuzzy = KeyboardMode.isFuzzyEnabled();
         context.config()
-            .fZh2Z(NechConfig.EnableFZh2Z)
-            .fSh2S(NechConfig.EnableFSh2S)
-            .fCh2C(NechConfig.EnableFCh2C)
-            .fAng2An(NechConfig.EnableFAng2An)
-            .fIng2In(NechConfig.EnableFIng2In)
-            .fEng2En(NechConfig.EnableFEng2En)
-            .fU2V(NechConfig.EnableFU2V)
+            .fZh2Z(fuzzy && NechConfig.EnableFZh2Z)
+            .fSh2S(fuzzy && NechConfig.EnableFSh2S)
+            .fCh2C(fuzzy && NechConfig.EnableFCh2C)
+            .fAng2An(fuzzy && NechConfig.EnableFAng2An)
+            .fIng2In(fuzzy && NechConfig.EnableFIng2In)
+            .fEng2En(fuzzy && NechConfig.EnableFEng2En)
+            .fU2V(fuzzy && NechConfig.EnableFU2V)
             .keyboard(NechConfig.KeyboardType.get())
             .commit();
         searchers.forEach(TreeSearcher::refresh);

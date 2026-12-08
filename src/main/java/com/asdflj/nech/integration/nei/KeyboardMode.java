@@ -49,12 +49,23 @@ public final class KeyboardMode {
         }
     }
 
-    public static boolean isShapeMarkerEnabled() {
+    private static Mode selectedMode() {
         int index = selectedIndex();
         if (index < 0 || index >= MODES.length) {
             index = DEFAULT_INDEX;
         }
-        return MODES[index].shapeMarker;
+        return MODES[index];
+    }
+
+    public static boolean isShapeMarkerEnabled() {
+        return selectedMode().shapeMarker;
+    }
+
+    /**
+     * Fuzzy pinyin is useful for 全拼, but redundant and over-matching for 小鹤双拼.
+     */
+    public static boolean isFuzzyEnabled() {
+        return selectedMode().spell == NechConfig.Spell.QUANPIN;
     }
 
     public static void apply(int index) {
