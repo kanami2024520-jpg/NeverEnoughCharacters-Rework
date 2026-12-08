@@ -4,11 +4,9 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -26,6 +24,7 @@ import com.asdflj.nech.proxy.ClientProxy;
  *   xl;mx        -> 想（双拼 xl，形码 mx）
  *   ds;a         -> 东（双拼 ds，形码 a）
  *   xl;mxiids;axi -> 想(xl;mx) + 吃(ii) + 东(ds;a) + 西(xi)
+ *   4xjb;raxmlj  -> 字面量 4x + 金(jb;ra) + 线缆(xm lj)
  * </pre>
  *
  * 带分号的 token 才会进入这里；不带分号的 token 仍然走原来的 PinIn 双拼/全拼逻辑。
@@ -33,13 +32,10 @@ import com.asdflj.nech.proxy.ClientProxy;
 public final class ShapeSearch {
 
     private static final int MAX_SHAPE_LENGTH = 2;
-    private static final int MAX_UNITS = 16;
-    private static final int MAX_PARSES = 64;
 
     private static final Map<String, Set<Character>> CODE_TO_CHARS = new HashMap<>();
     private static final Map<Character, Set<String>> CHAR_TO_SHAPES = new HashMap<>();
     private static final Map<String, Set<Character>> ALLOWED_CACHE = new ConcurrentHashMap<>();
-    private static final Map<String, List<List<Unit>>> PARSE_CACHE = new ConcurrentHashMap<>();
 
     private static volatile boolean loaded = false;
     private static volatile boolean available = false;
@@ -68,12 +64,15 @@ public final class ShapeSearch {
         }
         String token = query.toString()
             .toLowerCase(Locale.ROOT);
-        List<List<Unit>> parses = parse(token);
-        if (parses.isEmpty()) {
+        if (!hasShapeMarker(token)) {
             return null;
         }
-        for (List<Unit> units : parses) {
-            if (!units.isEmpty() && matches(name, units)) {
+
+        // The token may contain literal text around the 双拼 units, e.g. 4xjb;raxmlj.
+        // Memoize (tokenPos, namePos) so the literal/code alternatives stay cheap.
+        Map<Long, Boolean> memo = new HashMap<>();
+        for (int start = 0; start < name.length(); start++) {
+            if (matchFrom(token, 0, name, start, memo)) {
                 return Boolean.TRUE;
             }
         }
@@ -81,100 +80,125 @@ public final class ShapeSearch {
     }
 
     /**
-     * Used by NEI highlighting: drop the shape part and keep the 双拼 codes.
+     * Used by NEI highlighting: drop the shape parts and keep the 双拼/literal text.
      */
     public static String toShuangpinQuery(String query) {
         ensureLoaded();
         if (!available) {
             return null;
         }
-        List<List<Unit>> parses = parse(query.toLowerCase(Locale.ROOT));
-        if (parses.isEmpty()) {
-            return null;
-        }
+        String token = query.toLowerCase(Locale.ROOT);
         StringBuilder sb = new StringBuilder();
-        for (Unit unit : parses.get(0)) {
-            sb.append(unit.code);
+        for (int i = 0; i < token.length();) {
+            char c = token.charAt(i);
+            if (c == ';' && i >= 2) {
+                String code = token.substring(i - 2, i);
+                int skip = 0;
+                for (int len = MAX_SHAPE_LENGTH; len >= 1; len--) {
+                    if (i + 1 + len <= token.length()) {
+                        String shape = token.substring(i + 1, i + 1 + len);
+                        if (isAsciiLower(shape) && !allowedChars(code, shape).isEmpty()) {
+                            skip = len;
+                            break;
+                        }
+                    }
+                }
+                if (skip > 0) {
+                    i += 1 + skip;
+                    continue;
+                }
+            }
+            sb.append(c);
+            i++;
         }
         return sb.toString();
     }
 
     public static void refresh() {
-        PARSE_CACHE.clear();
         ALLOWED_CACHE.clear();
     }
 
-    private static List<List<Unit>> parse(String token) {
-        return PARSE_CACHE.computeIfAbsent(token, key -> {
-            List<List<Unit>> result = new ArrayList<>();
-            parseFrom(key, 0, new ArrayList<Unit>(), result);
-            return result;
-        });
-    }
-
-    private static void parseFrom(String token, int pos, List<Unit> units, List<List<Unit>> out) {
-        if (out.size() >= MAX_PARSES) {
-            return;
+    /**
+     * Match a token that may mix literal text and [2-letter 双拼][;optional shape] units.
+     */
+    private static boolean matchFrom(String token, int tokenPos, String name, int namePos, Map<Long, Boolean> memo) {
+        if (tokenPos == token.length()) {
+            return true;
         }
-        if (pos == token.length()) {
-            out.add(new ArrayList<>(units));
-            return;
-        }
-        if (units.size() >= MAX_UNITS || pos + 2 > token.length()) {
-            return;
-        }
-
-        String code = token.substring(pos, pos + 2);
-        if (!isAsciiLower(code) || !CODE_TO_CHARS.containsKey(code)) {
-            return;
-        }
-
-        int next = pos + 2;
-        if (next < token.length() && token.charAt(next) == ';') {
-            int shapeStart = next + 1;
-            for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
-                if (shapeStart + len > token.length()) {
-                    break;
-                }
-                String shape = token.substring(shapeStart, shapeStart + len);
-                if (!isAsciiLower(shape)) {
-                    continue;
-                }
-                Set<Character> allowed = allowedChars(code, shape);
-                if (allowed.isEmpty()) {
-                    continue;
-                }
-                units.add(new Unit(code, shape, allowed));
-                parseFrom(token, shapeStart + len, units, out);
-                units.remove(units.size() - 1);
-                if (out.size() >= MAX_PARSES) {
-                    return;
-                }
-            }
-            return;
-        }
-
-        units.add(new Unit(code, null, allowedChars(code, null)));
-        parseFrom(token, next, units, out);
-        units.remove(units.size() - 1);
-    }
-
-    private static boolean matches(String name, List<Unit> units) {
-        int nameLength = name.length();
-        int unitCount = units.size();
-        if (unitCount == 0 || nameLength < unitCount) {
+        if (namePos >= name.length()) {
             return false;
         }
-        for (int start = 0; start + unitCount <= nameLength; start++) {
-            boolean ok = true;
-            for (int i = 0; i < unitCount; i++) {
-                if (!units.get(i).allowed.contains(name.charAt(start + i))) {
-                    ok = false;
-                    break;
+
+        long key = ((long) tokenPos << 32) | (namePos & 0xffffffffL);
+        Boolean cached = memo.get(key);
+        if (cached != null) {
+            return cached;
+        }
+
+        char nameChar = name.charAt(namePos);
+
+        // Try a 双拼 unit first, so a valid code is not accidentally eaten as literal text.
+        if (tokenPos + 2 <= token.length()) {
+            String code = token.substring(tokenPos, tokenPos + 2);
+            if (isAsciiLower(code) && CODE_TO_CHARS.containsKey(code)) {
+                int next = tokenPos + 2;
+                if (next < token.length() && token.charAt(next) == ';') {
+                    int shapeStart = next + 1;
+                    for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
+                        if (shapeStart + len > token.length()) {
+                            break;
+                        }
+                        String shape = token.substring(shapeStart, shapeStart + len);
+                        if (!isAsciiLower(shape)) {
+                            continue;
+                        }
+                        Set<Character> allowed = allowedChars(code, shape);
+                        if (allowed.isEmpty()) {
+                            continue;
+                        }
+                        if (allowed.contains(nameChar) && matchFrom(token, shapeStart + len, name, namePos + 1, memo)) {
+                            memo.put(key, Boolean.TRUE);
+                            return true;
+                        }
+                    }
+                } else {
+                    Set<Character> allowed = allowedChars(code, null);
+                    if (allowed.contains(nameChar) && matchFrom(token, next, name, namePos + 1, memo)) {
+                        memo.put(key, Boolean.TRUE);
+                        return true;
+                    }
                 }
             }
-            if (ok) {
-                return true;
+        }
+
+        // Literal text, e.g. the "4x" in "4xjb;raxmlj".
+        if (Character.toLowerCase(token.charAt(tokenPos)) == Character.toLowerCase(nameChar)
+            && matchFrom(token, tokenPos + 1, name, namePos + 1, memo)) {
+            memo.put(key, Boolean.TRUE);
+            return true;
+        }
+
+        memo.put(key, Boolean.FALSE);
+        return false;
+    }
+
+    private static boolean hasShapeMarker(String token) {
+        for (int i = 0; i < token.length(); i++) {
+            if (token.charAt(i) != ';' || i < 2) {
+                continue;
+            }
+            String code = token.substring(i - 2, i);
+            if (!isAsciiLower(code) || !CODE_TO_CHARS.containsKey(code)) {
+                continue;
+            }
+            for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
+                if (i + 1 + len > token.length()) {
+                    break;
+                }
+                String shape = token.substring(i + 1, i + 1 + len);
+                if (isAsciiLower(shape) && !allowedChars(code, shape).isEmpty()) {
+                    return true;
+                }
             }
         }
         return false;
@@ -256,19 +280,6 @@ public final class ShapeSearch {
                 CODE_TO_CHARS.size());
         } catch (Exception e) {
             ClientProxy.LOGGER.error("Failed to load shape dictionary", e);
-        }
-    }
-
-    private static final class Unit {
-
-        private final String code;
-        private final String shape;
-        private final Set<Character> allowed;
-
-        private Unit(String code, String shape, Set<Character> allowed) {
-            this.code = code;
-            this.shape = shape;
-            this.allowed = allowed;
         }
     }
 }
