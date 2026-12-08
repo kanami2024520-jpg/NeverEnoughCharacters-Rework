@@ -3,6 +3,7 @@ package com.asdflj.nech.integration.nei;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.StringJoiner;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -25,7 +26,8 @@ public class NechTooltipSearchParserProvider implements SearchTokenParser.ISearc
     public NechTooltipSearchParserProvider() {}
 
     public ItemFilter getFilter(String searchText) {
-        return (item) -> Match.contains(getSearchTooltip(item), searchText);
+        return (item) -> Match
+            .contains(getSearchTooltip(item).toLowerCase(Locale.ROOT), searchText.toLowerCase(Locale.ROOT));
     }
 
     private static String getTooltip(ItemStack itemstack) {

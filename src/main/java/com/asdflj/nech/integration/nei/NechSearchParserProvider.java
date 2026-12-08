@@ -21,7 +21,7 @@ public class NechSearchParserProvider implements SearchTokenParser.ISearchParser
         return (item) -> Match.contains(
             item.getDisplayName()
                 .toLowerCase(Locale.ROOT),
-            searchText);
+            searchText.toLowerCase(Locale.ROOT));
     }
 
     @SuppressWarnings("unchecked")

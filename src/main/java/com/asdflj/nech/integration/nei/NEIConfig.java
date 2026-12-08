@@ -21,6 +21,7 @@ public class NEIConfig implements IConfigureNEI {
         API.addOption(new BaseToggleButton(ButtonConstants.PARENTHESES));
         API.addOption(new BaseToggleButton(ButtonConstants.VOLTAGE));
         API.addOption(new BaseToggleButton(ButtonConstants.LUA_SCRIPT));
+        API.addOption(new BaseToggleButton(ButtonConstants.SHAPE_MARKER));
     }
 
     public static boolean getConfigValue(String identifier) {

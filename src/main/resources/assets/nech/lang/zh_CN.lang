@@ -16,6 +16,10 @@ nei.options.nech.lua_script=允许运行自定义lua脚本
 nei.options.nech.lua_script.true=是
 nei.options.nech.lua_script.false=否
 
+nei.options.nech.shape_marker=启用双拼+形码标记（用 : 分隔）
+nei.options.nech.shape_marker.true=是
+nei.options.nech.shape_marker.false=否
+
 nech.message.lua_script.reload=重新加载lua脚本
 nech.message.lua_script.done=加载结束
 nech.message.lua_script.invalid_file=无效lua脚本%s

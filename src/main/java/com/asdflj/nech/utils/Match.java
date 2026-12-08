@@ -57,6 +57,12 @@ public class Match {
                 s = m.apply(s);
             } catch (Exception ignored) {}
         }
+        if (ShapeSearch.isShapeQuery(cs)) {
+            Boolean shapeResult = ShapeSearch.contains(s, cs);
+            if (shapeResult != null) {
+                return shapeResult;
+            }
+        }
         if (cs.toString()
             .isEmpty()) {
             return pinInContains(s, cs.toString());
@@ -180,6 +186,7 @@ public class Match {
             .keyboard(NechConfig.KeyboardType.get())
             .commit();
         searchers.forEach(TreeSearcher::refresh);
+        ShapeSearch.refresh();
     }
 
     public static int highlightStart(String text, String query) {
@@ -204,6 +211,12 @@ public class Match {
 
     public static ImmutablePair<Integer, Integer> highlightRange(String text, String query) {
         if (text == null || text.isEmpty() || query == null || query.isEmpty()) return null;
+        if (query.indexOf(':') >= 0) {
+            String stripped = ShapeSearch.toShuangpinQuery(query);
+            if (stripped != null) {
+                query = stripped;
+            }
+        }
         String lowerText = text.toLowerCase(Locale.ROOT);
         String lowerQuery = query.toLowerCase(Locale.ROOT);
         int inline = lowerText.indexOf(lowerQuery);
