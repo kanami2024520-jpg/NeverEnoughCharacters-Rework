@@ -21,6 +21,10 @@ nei.options.nech.keyboard_mode.0=全拼
 nei.options.nech.keyboard_mode.1=小鹤双拼 + 形码辅助
 nei.options.nech.keyboard_mode.2=小鹤双拼
 
+nei.options.nech.fuzzy=模糊拼音（仅全拼生效）
+nei.options.nech.fuzzy.true=开
+nei.options.nech.fuzzy.false=关
+
 nech.message.lua_script.reload=重新加载lua脚本
 nech.message.lua_script.done=加载结束
 nech.message.lua_script.invalid_file=无效lua脚本%s

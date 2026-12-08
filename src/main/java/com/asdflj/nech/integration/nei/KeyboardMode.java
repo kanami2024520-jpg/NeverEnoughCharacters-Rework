@@ -65,7 +65,14 @@ public final class KeyboardMode {
      * Fuzzy pinyin is useful for 全拼, but redundant and over-matching for 小鹤双拼.
      */
     public static boolean isFuzzyEnabled() {
-        return selectedMode().spell == NechConfig.Spell.QUANPIN;
+        if (selectedMode().spell != NechConfig.Spell.QUANPIN) {
+            return false;
+        }
+        try {
+            return NEIConfig.getConfigValue(ButtonConstants.FUZZY);
+        } catch (Throwable ignored) {
+            return true;
+        }
     }
 
     public static void apply(int index) {

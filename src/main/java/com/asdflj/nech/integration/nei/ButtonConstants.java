@@ -8,5 +8,6 @@ public interface ButtonConstants {
     String LUA_SCRIPT = "nech.lua_script";
     String LUA_SCRIPTS = "nech.lua_scripts";
     String KEYBOARD_MODE = "nech.keyboard_mode";
+    String FUZZY = "nech.fuzzy";
 
 }

@@ -21,6 +21,10 @@ nei.options.nech.keyboard_mode.0=Quanpin
 nei.options.nech.keyboard_mode.1=Xiaohe shuangpin + shape helper
 nei.options.nech.keyboard_mode.2=Xiaohe shuangpin
 
+nei.options.nech.fuzzy=Fuzzy pinyin (quanpin only)
+nei.options.nech.fuzzy.true=On
+nei.options.nech.fuzzy.false=Off
+
 nech.message.lua_script.reload=重新加载lua脚本
 nech.message.lua_script.done=加载结束
 nech.message.lua_script.invalid_file=无效lua脚本%s
