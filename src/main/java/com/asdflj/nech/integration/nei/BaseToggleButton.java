@@ -22,8 +22,8 @@ public class BaseToggleButton extends OptionToggleButton {
 
     @Override
     public boolean onClick(int button) {
-        boolean changed = super.onClick(button);
         refresh();
-        return changed;
+        return super.onClick(button);
+
     }
 }

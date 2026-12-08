@@ -19,6 +19,8 @@ public class NechConfig {
     public static boolean EnableFIng2In = true;
     public static boolean EnableFEng2En = true;
     public static boolean EnableFU2V = true;
+    public static boolean EnableFuzzy = true;
+    public static boolean EnableShapeMarker = true;
     public static Spell KeyboardType;
     public static String[] transformerRegExpAdditionalList;
     public static String[] transformerStringAdditionalList;
@@ -99,12 +101,18 @@ public class NechConfig {
             .getBoolean();
         EnableFEng2En = config.get("fuzzy", "EnableFEng2En", true, "Set to true to enable fuzzy Eng <=> En")
             .getBoolean();
+        EnableFuzzy = config.get(
+            "fuzzy",
+            "EnableFuzzy",
+            true,
+            "Master switch for fuzzy pinyin. Only effective in quanpin mode; xiaohe modes always disable fuzzy pinyin.")
+            .getBoolean();
         String keyboardTypeString = config
             .get(
                 "general",
                 "KeyboardType",
                 "quanpin",
-                "Set the type of the keyboard, acceptable options are: quanpin, daqian, xiaohe and ziranma.")
+                "Keyboard mode: quanpin or xiaohe. Use EnableShapeMarker=true with xiaohe for 小鹤双拼 + 形码辅助.")
             .getString();
 
         try {
@@ -113,6 +121,14 @@ public class NechConfig {
             ClientProxy.LOGGER.error("Invalid keyboard type: " + keyboardTypeString);
             KeyboardType = NechConfig.Spell.QUANPIN;
         }
+
+        EnableShapeMarker = config
+            .get(
+                "general",
+                "EnableShapeMarker",
+                true,
+                "Enable 小鹤形码辅助 (only effective when KeyboardType=xiaohe). Uses ;shape and backtick key wildcards.")
+            .getBoolean();
 
         if (config.hasChanged()) {
             config.save();
@@ -123,6 +139,14 @@ public class NechConfig {
     public static void setKeyboard(Spell keyboard) {
         KeyboardType = keyboard;
         Match.onConfigChange();
+    }
+
+    public static boolean isShapeMarkerEnabled() {
+        return KeyboardType == Spell.XIAOHE && EnableShapeMarker;
+    }
+
+    public static boolean isFuzzyEnabled() {
+        return KeyboardType == Spell.QUANPIN && EnableFuzzy;
     }
 
     static {

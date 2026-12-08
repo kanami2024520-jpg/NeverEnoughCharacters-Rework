@@ -1,24 +1,56 @@
 # 拼音搜索-Rework
-这个是gtnh版本的拼音搜索</br>
-通过反编译云佬写的代码,重新编写了这个mod,在nei中添加了更多的选项</br>
 
-## 键盘方案与形码辅助
+> **本项目使用 AI 辅助编写。**
 
-在 NEI 设置里打开 `拼音搜索-Rework`，可以看到 `键盘方案`，点击循环切换：
+这个是 gtnh 版本的拼音搜索。  
+通过反编译云佬写的代码，重新编写了这个 mod，在 NEI 中添加了更多选项。
+
+## 配置（cfg）
+
+键盘模式和模糊音不再通过 NEI 界面维护，统一改：
 
 ```text
-全拼
-小鹤双拼 + 形码辅助（默认）
-小鹤双拼
+config/NeverEnoughCharacters.cfg
 ```
 
-选 `小鹤双拼` 时就是普通小鹤双拼；选 `小鹤双拼 + 形码辅助` 才会解析 `;` 和反引号。
-普通双拼例如 `wdke` 可以匹配“外壳”。
+### 三种模式
 
-NEI 里还有一个 `模糊拼音（仅全拼生效）` 开关：
+```text
+[general]
+S:KeyboardType=quanpin
+B:EnableShapeMarker=false
+```
 
-- 全拼模式：开关打开时，按 `NeverEnoughCharacters.cfg` 里的 `[fuzzy]` 设置生效；关闭时全部模糊音关闭。
-- 小鹤双拼 / 小鹤双拼 + 形码：无论开关如何都强制关闭模糊音，避免 `ybff` 误匹配“影粉”。
+```text
+全拼                 KeyboardType=quanpin
+小鹤双拼             KeyboardType=xiaohe  + EnableShapeMarker=false
+小鹤双拼 + 形码辅助  KeyboardType=xiaohe  + EnableShapeMarker=true
+```
+
+`EnableShapeMarker` 只在 `KeyboardType=xiaohe` 时有效。
+
+### 模糊音
+
+```text
+[fuzzy]
+B:EnableFuzzy=true
+```
+
+- `EnableFuzzy` 是总开关，仅在全拼模式生效。
+- 全拼模式下，总开关打开时，再按 `EnableFZh2Z`、`EnableFIng2In` 等各项设置生效。
+- 小鹤双拼 / 小鹤双拼 + 形码：无论总开关如何都强制关闭模糊音，避免 `ybff` 误匹配“影粉”。
+
+原有 NEI 里的逗号、括号、电压、Lua 脚本选项保持不变。
+
+## Core
+
+核心匹配已经剥离到平台无关的 `com.asdflj.nech.core`：
+
+- `SearchEngine`：`boolean matches(String text, String query)` 接口；
+- `ShapeMatcher`：双拼 + 形码 + 反引号通配，不依赖 Minecraft/NEI；
+- `Match.SEARCH_ENGINE`：当前 NEI 适配层对接口的实现。
+
+以后接 JEI/EMI/原版创造搜索时，只需要写平台适配层，核心匹配可以直接复用。
 
 ### 小鹤音形：双拼 + 形码标记
 
@@ -73,9 +105,9 @@ jb;``      -> 双拼 jb，形码 1~2 键都未知
 
 注意：
 
-- 带 `;` 的 token 使用**每个字完整的两键双拼 + 可选形码**；
+- 带 `;` 或反引号的 token 使用**每个字完整的两键双拼 + 可选形码**；
 - 不支持小鹤音形的词级缩写（例如 `dxug` 代表“大学生”）；
-- 不带 `;` 的 token 完全保持原来的双拼/全拼/英文匹配逻辑；
+- 不带 `;` / 反引号的 token 完全保持原来的双拼/全拼/英文匹配逻辑；
 - `MV`、`HV`、`LV`、`ULV` 等英文/数字 token 会按原样参与匹配。
 
 形码表由 `scripts/generate_shape_dict.py` 从 [rime-flypy](https://github.com/cubercsl/rime-flypy) 生成。

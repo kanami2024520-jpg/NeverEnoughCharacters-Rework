@@ -21,9 +21,6 @@ public class NEIConfig implements IConfigureNEI {
         API.addOption(new BaseToggleButton(ButtonConstants.PARENTHESES));
         API.addOption(new BaseToggleButton(ButtonConstants.VOLTAGE));
         API.addOption(new BaseToggleButton(ButtonConstants.LUA_SCRIPT));
-        API.addOption(new KeyboardModeOption());
-        API.addOption(new BaseToggleButton(ButtonConstants.FUZZY));
-        KeyboardMode.applySelected();
     }
 
     public static boolean getConfigValue(String identifier) {

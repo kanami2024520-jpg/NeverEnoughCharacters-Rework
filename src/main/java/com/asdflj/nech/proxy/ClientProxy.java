@@ -12,7 +12,6 @@ import org.apache.logging.log4j.Logger;
 
 import com.asdflj.nech.NechCommand;
 import com.asdflj.nech.NechConfig;
-import com.asdflj.nech.integration.nei.KeyboardMode;
 import com.asdflj.nech.utils.PinInPlugin;
 
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
@@ -42,6 +41,6 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void postInit(FMLPostInitializationEvent event) {
         super.postInit(event);
-        KeyboardMode.applySelected();
+        NechConfig.setKeyboard(NechConfig.KeyboardType);
     }
 }

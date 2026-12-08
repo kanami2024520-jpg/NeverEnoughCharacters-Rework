@@ -1,4 +1,4 @@
-package com.asdflj.nech.utils;
+package com.asdflj.nech.core;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -11,15 +11,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-
-import com.asdflj.nech.integration.nei.KeyboardMode;
-import com.asdflj.nech.proxy.ClientProxy;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
- * 小鹤音形“双拼 + 形码”标记搜索。
+ * Platform-independent 小鹤音形 shape matcher.
  *
  * <p>
- * 双拼固定 2 键，形码 1~2 键；反引号表示“这一键未知”，不是整个字通配。
+ * 双拼固定 2 键，形码 1~2 键；反引号表示“这一键未知”。
  * </p>
  *
  * <pre>
@@ -31,44 +30,38 @@ import com.asdflj.nech.proxy.ClientProxy;
  *   jb;``     -> 双拼 jb，形码 1~2 键都未知
  * </pre>
  *
- * 带分号或反引号的 token 才会进入这里；其他 token 仍然走原来的 PinIn 双拼/全拼逻辑。
+ * This class must stay free of Minecraft/NEI dependencies so other loaders and
+ * search mods can reuse it.
  */
-public final class ShapeSearch {
+public final class ShapeMatcher {
 
+    private static final Logger LOGGER = Logger.getLogger("NeverEnoughCharacters-Core");
     private static final int MAX_SHAPE_LENGTH = 2;
 
-    private static final Map<String, Set<Character>> CODE_TO_CHARS = new HashMap<>();
-    private static final Map<Character, Set<String>> CHAR_TO_SHAPES = new HashMap<>();
-    private static final Map<String, Set<Character>> SHAPE_TO_CHARS = new HashMap<>();
-    private static final Map<String, Set<Character>> ALLOWED_CACHE = new ConcurrentHashMap<>();
+    private final Map<String, Set<Character>> codeToChars = new HashMap<>();
+    private final Map<Character, Set<String>> charToShapes = new HashMap<>();
+    private final Map<String, Set<Character>> shapeToChars = new HashMap<>();
+    private final Map<String, Set<Character>> allowedCache = new ConcurrentHashMap<>();
 
-    private static volatile boolean loaded = false;
-    private static volatile boolean available = false;
+    private boolean available = false;
 
-    private ShapeSearch() {}
+    public ShapeMatcher(InputStream shapeData) {
+        load(shapeData);
+    }
 
-    public static boolean isShapeQuery(CharSequence query) {
-        if (query == null) {
-            return false;
-        }
-        String s = query.toString();
-        if ((s.indexOf(';') < 0 && s.indexOf('`') < 0) || s.startsWith(";")) {
-            return false;
-        }
-        return KeyboardMode.isShapeMarkerEnabled();
+    public boolean isAvailable() {
+        return available;
     }
 
     /**
-     * @return {@code null} when the token is not a valid shape query, otherwise whether the
-     *         name contains a matching character sequence.
+     * @return {@code null} when the token contains no shape/wildcard marker,
+     *         otherwise whether the name contains a matching sequence.
      */
-    public static Boolean contains(String name, CharSequence query) {
-        ensureLoaded();
-        if (!available) {
+    public Boolean match(String name, String query) {
+        if (!available || query == null) {
             return null;
         }
-        String token = query.toString()
-            .toLowerCase(Locale.ROOT);
+        String token = query.toLowerCase(Locale.ROOT);
         if (token.indexOf(';') < 0 && token.indexOf('`') < 0) {
             return null;
         }
@@ -83,10 +76,9 @@ public final class ShapeSearch {
     }
 
     /**
-     * Used by NEI highlighting. Backtick queries have no single plain-shuangpin form.
+     * Used by NEI highlighting. Backtick queries have no plain-shuangpin form.
      */
-    public static String toShuangpinQuery(String query) {
-        ensureLoaded();
+    public String toShuangpinQuery(String query) {
         if (!available || query.indexOf('`') >= 0) {
             return null;
         }
@@ -117,15 +109,11 @@ public final class ShapeSearch {
         return sb.toString();
     }
 
-    public static void refresh() {
-        ALLOWED_CACHE.clear();
+    public void refresh() {
+        allowedCache.clear();
     }
 
-    /**
-     * Match a token that may mix literal text and
-     * [2-key 双拼 pattern][;optional 1~2-key shape pattern] units.
-     */
-    private static boolean matchFrom(String token, int tokenPos, String name, int namePos, Map<Long, Boolean> memo) {
+    private boolean matchFrom(String token, int tokenPos, String name, int namePos, Map<Long, Boolean> memo) {
         if (tokenPos == token.length()) {
             return true;
         }
@@ -141,7 +129,6 @@ public final class ShapeSearch {
 
         char nameChar = name.charAt(namePos);
 
-        // A unit always starts with exactly two 双拼 keys (letter or backtick).
         if (tokenPos + 2 <= token.length() && isKey(token.charAt(tokenPos)) && isKey(token.charAt(tokenPos + 1))) {
             String codePattern = token.substring(tokenPos, tokenPos + 2);
             int next = tokenPos + 2;
@@ -173,7 +160,6 @@ public final class ShapeSearch {
             }
         }
 
-        // Literal text, e.g. the "4x" in "4xjb;raxmlj".
         if (token.charAt(tokenPos) != '`'
             && Character.toLowerCase(token.charAt(tokenPos)) == Character.toLowerCase(nameChar)
             && matchFrom(token, tokenPos + 1, name, namePos + 1, memo)) {
@@ -185,9 +171,9 @@ public final class ShapeSearch {
         return false;
     }
 
-    private static Set<Character> allowedForUnit(String codePattern, String shapePattern) {
+    private Set<Character> allowedForUnit(String codePattern, String shapePattern) {
         String key = "U:" + codePattern + '\u0000' + (shapePattern == null ? "" : shapePattern);
-        return ALLOWED_CACHE.computeIfAbsent(key, ignored -> {
+        return allowedCache.computeIfAbsent(key, ignored -> {
             Set<Character> codeChars = charsForCode(codePattern);
             if (codeChars.isEmpty()) {
                 return Collections.emptySet();
@@ -217,15 +203,15 @@ public final class ShapeSearch {
         });
     }
 
-    private static Set<Character> charsForCode(String pattern) {
+    private Set<Character> charsForCode(String pattern) {
         if (pattern.indexOf('`') < 0) {
-            Set<Character> exact = CODE_TO_CHARS.get(pattern);
+            Set<Character> exact = codeToChars.get(pattern);
             return exact == null ? Collections.emptySet() : exact;
         }
         String key = "C:" + pattern;
-        return ALLOWED_CACHE.computeIfAbsent(key, ignored -> {
+        return allowedCache.computeIfAbsent(key, ignored -> {
             Set<Character> result = new HashSet<>();
-            for (Map.Entry<String, Set<Character>> entry : CODE_TO_CHARS.entrySet()) {
+            for (Map.Entry<String, Set<Character>> entry : codeToChars.entrySet()) {
                 if (matchesPattern(entry.getKey(), pattern)) {
                     result.addAll(entry.getValue());
                 }
@@ -234,15 +220,15 @@ public final class ShapeSearch {
         });
     }
 
-    private static Set<Character> charsForShape(String pattern) {
+    private Set<Character> charsForShape(String pattern) {
         if (pattern.indexOf('`') < 0) {
-            Set<Character> exact = SHAPE_TO_CHARS.get(pattern);
+            Set<Character> exact = shapeToChars.get(pattern);
             return exact == null ? Collections.emptySet() : exact;
         }
         String key = "S:" + pattern;
-        return ALLOWED_CACHE.computeIfAbsent(key, ignored -> {
+        return allowedCache.computeIfAbsent(key, ignored -> {
             Set<Character> result = new HashSet<>();
-            for (Map.Entry<String, Set<Character>> entry : SHAPE_TO_CHARS.entrySet()) {
+            for (Map.Entry<String, Set<Character>> entry : shapeToChars.entrySet()) {
                 if (matchesPattern(entry.getKey(), pattern)) {
                     result.addAll(entry.getValue());
                 }
@@ -280,17 +266,12 @@ public final class ShapeSearch {
         return true;
     }
 
-    private static synchronized void ensureLoaded() {
-        if (loaded) {
+    private void load(InputStream in) {
+        if (in == null) {
+            LOGGER.log(Level.SEVERE, "Shape dictionary stream is null");
             return;
         }
-        loaded = true;
-        try (InputStream in = ShapeSearch.class.getResourceAsStream("/assets/nech/shape_dict.txt")) {
-            if (in == null) {
-                ClientProxy.LOGGER.error("Shape dictionary not found: assets/nech/shape_dict.txt");
-                return;
-            }
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 line = line.trim();
@@ -304,26 +285,27 @@ public final class ShapeSearch {
                 char c = parts[0].charAt(0);
                 for (String shuangpin : parts[1].split(",")) {
                     if (shuangpin.length() == 2) {
-                        CODE_TO_CHARS.computeIfAbsent(shuangpin, ignored -> new HashSet<>())
+                        codeToChars.computeIfAbsent(shuangpin, ignored -> new HashSet<>())
                             .add(c);
                     }
                 }
                 for (String shape : parts[2].split(",")) {
                     if (shape.length() >= 1 && shape.length() <= MAX_SHAPE_LENGTH) {
-                        CHAR_TO_SHAPES.computeIfAbsent(c, ignored -> new HashSet<>())
+                        charToShapes.computeIfAbsent(c, ignored -> new HashSet<>())
                             .add(shape);
-                        SHAPE_TO_CHARS.computeIfAbsent(shape, ignored -> new HashSet<>())
+                        shapeToChars.computeIfAbsent(shape, ignored -> new HashSet<>())
                             .add(c);
                     }
                 }
             }
-            available = !CODE_TO_CHARS.isEmpty();
-            ClientProxy.LOGGER.info(
-                "Loaded shape dictionary: {} characters, {} shuangpin codes",
-                CHAR_TO_SHAPES.size(),
-                CODE_TO_CHARS.size());
+            available = !codeToChars.isEmpty();
+            LOGGER.info(
+                () -> "Loaded shape dictionary: " + charToShapes.size()
+                    + " characters, "
+                    + codeToChars.size()
+                    + " shuangpin codes");
         } catch (Exception e) {
-            ClientProxy.LOGGER.error("Failed to load shape dictionary", e);
+            LOGGER.log(Level.SEVERE, "Failed to load shape dictionary", e);
         }
     }
 }

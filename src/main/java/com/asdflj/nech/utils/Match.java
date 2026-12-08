@@ -18,7 +18,8 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 
 import com.asdflj.nech.NechConfig;
-import com.asdflj.nech.integration.nei.KeyboardMode;
+import com.asdflj.nech.core.SearchEngine;
+import com.asdflj.nech.core.ShapeMatcher;
 import com.asdflj.nech.proxy.ClientProxy;
 import com.google.common.collect.ImmutableSet;
 
@@ -33,6 +34,12 @@ public class Match {
     public static final PinIn context = (new PinIn(new Loader())).config()
         .accelerate(true)
         .commit();
+    private static final ShapeMatcher SHAPE_MATCHER = new ShapeMatcher(
+        Match.class.getResourceAsStream("/assets/nech/shape_dict.txt"));
+    /**
+     * Platform-independent entry point for future JEI/EMI/vanilla adapters.
+     */
+    public static final SearchEngine SEARCH_ENGINE = (text, query) -> contains(text, query);
     public static final List<ITextFunction<String, String>> textMiddleware = new LinkedList<>();
     public static final List<IInputFunction<String, Set<String>>> inputMiddleware = new LinkedList<>();
     private static final Pattern p = Pattern.compile("a");
@@ -58,14 +65,14 @@ public class Match {
                 s = m.apply(s);
             } catch (Exception ignored) {}
         }
-        if (ShapeSearch.isShapeQuery(cs)) {
-            Boolean shapeResult = ShapeSearch.contains(s, cs);
+        String queryText = cs.toString();
+        if (NechConfig.isShapeMarkerEnabled() && (queryText.indexOf(';') >= 0 || queryText.indexOf('`') >= 0)) {
+            Boolean shapeResult = SHAPE_MATCHER.match(s, queryText);
             if (shapeResult != null) {
                 return shapeResult;
             }
         }
-        if (cs.toString()
-            .isEmpty()) {
+        if (queryText.isEmpty()) {
             return pinInContains(s, cs.toString());
         }
         if (inputCache != null && inputCache.left.equals(cs.toString())) {
@@ -176,7 +183,7 @@ public class Match {
     }
 
     public static void refresh() {
-        boolean fuzzy = KeyboardMode.isFuzzyEnabled();
+        boolean fuzzy = NechConfig.isFuzzyEnabled();
         context.config()
             .fZh2Z(fuzzy && NechConfig.EnableFZh2Z)
             .fSh2S(fuzzy && NechConfig.EnableFSh2S)
@@ -188,7 +195,7 @@ public class Match {
             .keyboard(NechConfig.KeyboardType.get())
             .commit();
         searchers.forEach(TreeSearcher::refresh);
-        ShapeSearch.refresh();
+        SHAPE_MATCHER.refresh();
     }
 
     public static int highlightStart(String text, String query) {
@@ -214,7 +221,7 @@ public class Match {
     public static ImmutablePair<Integer, Integer> highlightRange(String text, String query) {
         if (text == null || text.isEmpty() || query == null || query.isEmpty()) return null;
         if (query.indexOf(';') >= 0 || query.indexOf('`') >= 0) {
-            String stripped = ShapeSearch.toShuangpinQuery(query);
+            String stripped = SHAPE_MATCHER.toShuangpinQuery(query);
             if (stripped != null) {
                 query = stripped;
             }

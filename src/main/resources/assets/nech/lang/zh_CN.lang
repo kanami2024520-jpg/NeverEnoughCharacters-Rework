@@ -16,14 +16,7 @@ nei.options.nech.lua_script=允许运行自定义lua脚本
 nei.options.nech.lua_script.true=是
 nei.options.nech.lua_script.false=否
 
-nei.options.nech.keyboard_mode=键盘方案
-nei.options.nech.keyboard_mode.0=全拼
-nei.options.nech.keyboard_mode.1=小鹤双拼 + 形码辅助
-nei.options.nech.keyboard_mode.2=小鹤双拼
 
-nei.options.nech.fuzzy=模糊拼音（仅全拼生效）
-nei.options.nech.fuzzy.true=开
-nei.options.nech.fuzzy.false=关
 
 nech.message.lua_script.reload=重新加载lua脚本
 nech.message.lua_script.done=加载结束
