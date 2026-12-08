@@ -9,9 +9,8 @@ import codechicken.nei.NEIClientConfig;
  * NEI-selectable keyboard mode.
  *
  * <p>
- * The first entry is 全拼, then 小鹤 + 形码辅助, then the other PinIn shuangpin
- * schemes. The selected value is stored in the NEI config so it survives a
- * restart.
+ * Only three modes are exposed: 全拼, 小鹤 + 形码辅助 and 小鹤双拼. The selected
+ * value is stored in the NEI config so it survives a restart.
  * </p>
  */
 public final class KeyboardMode {
@@ -22,14 +21,7 @@ public final class KeyboardMode {
 
         QUANPIN(NechConfig.Spell.QUANPIN, false),
         XIAOHE_SHAPE(NechConfig.Spell.XIAOHE, true),
-        XIAOHE(NechConfig.Spell.XIAOHE, false),
-        ZIRANMA(NechConfig.Spell.ZIRANMA, false),
-        DAQIAN(NechConfig.Spell.DAQIAN, false),
-        SOUGOU(NechConfig.Spell.SOUGOU, false),
-        GUOBIAO(NechConfig.Spell.GUOBIAO, false),
-        MICROSOFT(NechConfig.Spell.MICROSOFT, false),
-        PINYINPP(NechConfig.Spell.PINYINPP, false),
-        ZIGUANG(NechConfig.Spell.ZIGUANG, false);
+        XIAOHE(NechConfig.Spell.XIAOHE, false);
 
         public final NechConfig.Spell spell;
         public final boolean shapeMarker;

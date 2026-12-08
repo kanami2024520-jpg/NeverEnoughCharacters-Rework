@@ -20,13 +20,6 @@ nei.options.nech.keyboard_mode=键盘方案
 nei.options.nech.keyboard_mode.0=全拼
 nei.options.nech.keyboard_mode.1=小鹤双拼 + 形码辅助
 nei.options.nech.keyboard_mode.2=小鹤双拼
-nei.options.nech.keyboard_mode.3=自然码双拼
-nei.options.nech.keyboard_mode.4=大千注音
-nei.options.nech.keyboard_mode.5=搜狗双拼
-nei.options.nech.keyboard_mode.6=国标双拼
-nei.options.nech.keyboard_mode.7=微软双拼
-nei.options.nech.keyboard_mode.8=拼音加加
-nei.options.nech.keyboard_mode.9=紫光双拼
 
 nech.message.lua_script.reload=重新加载lua脚本
 nech.message.lua_script.done=加载结束

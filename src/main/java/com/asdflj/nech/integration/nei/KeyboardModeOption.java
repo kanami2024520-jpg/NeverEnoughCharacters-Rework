@@ -14,7 +14,11 @@ public class KeyboardModeOption extends OptionCycled {
 
     @Override
     public int value() {
-        return getTag().getIntValue(KeyboardMode.DEFAULT_INDEX);
+        int value = getTag().getIntValue(KeyboardMode.DEFAULT_INDEX);
+        if (value < 0 || value >= KeyboardMode.count()) {
+            return KeyboardMode.DEFAULT_INDEX;
+        }
+        return value;
     }
 
     @Override
