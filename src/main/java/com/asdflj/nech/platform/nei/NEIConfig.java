@@ -1,4 +1,4 @@
-package com.asdflj.nech.integration.nei;
+package com.asdflj.nech.platform.nei;
 
 import com.asdflj.nech.NeverEnoughCharacters;
 import com.asdflj.nech.Tags;

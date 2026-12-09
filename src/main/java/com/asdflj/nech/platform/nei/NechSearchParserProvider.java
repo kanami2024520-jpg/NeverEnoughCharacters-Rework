@@ -1,4 +1,4 @@
-package com.asdflj.nech.integration.nei;
+package com.asdflj.nech.platform.nei;
 
 import java.util.List;
 import java.util.Locale;
