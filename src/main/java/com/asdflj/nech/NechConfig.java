@@ -1,6 +1,7 @@
 package com.asdflj.nech;
 
 import java.io.File;
+import java.util.Locale;
 
 import net.minecraftforge.common.config.Configuration;
 
@@ -164,6 +165,90 @@ public class NechConfig {
         if (configPath != null) {
             loadConfig(configPath);
         }
+    }
+
+    public static void setMode(String mode) {
+        String normalized = mode.toLowerCase(Locale.ROOT);
+        String keyboard;
+        boolean shape;
+        switch (normalized) {
+            case "quanpin":
+                keyboard = "quanpin";
+                shape = false;
+                break;
+            case "xiaohe":
+                keyboard = "xiaohe";
+                shape = false;
+                break;
+            case "xiaohe_shape":
+            case "flypy":
+                keyboard = "xiaohe";
+                shape = true;
+                break;
+            default:
+                throw new IllegalArgumentException("mode");
+        }
+        if (configPath == null) {
+            return;
+        }
+        Configuration config = new Configuration(configPath);
+        config.load();
+        config.get("general", "KeyboardType", "quanpin")
+            .set(keyboard);
+        config.get("general", "EnableShapeMarker", true)
+            .set(shape);
+        if (config.hasChanged()) {
+            config.save();
+        }
+        loadConfig(configPath);
+    }
+
+    public static void setKeyboardMode(String mode) {
+        String normalized = mode.toLowerCase(Locale.ROOT);
+        if (!normalized.equals("quanpin") && !normalized.equals("xiaohe")) {
+            throw new IllegalArgumentException("keyboard");
+        }
+        saveString("general", "KeyboardType", normalized);
+    }
+
+    public static void setShapeMarker(boolean value) {
+        saveBoolean("general", "EnableShapeMarker", value);
+    }
+
+    public static void setFuzzy(boolean value) {
+        saveBoolean("fuzzy", "EnableFuzzy", value);
+    }
+
+    public static void setLuaRules(boolean value) {
+        saveBoolean("lua", "EnableLuaRules", value);
+    }
+
+    private static void saveBoolean(String category, String key, boolean value) {
+        if (configPath == null) {
+            return;
+        }
+        Configuration config = new Configuration(configPath);
+        config.load();
+        config.get(category, key, value)
+            .set(value);
+        if (config.hasChanged()) {
+            config.save();
+        }
+        loadConfig(configPath);
+    }
+
+    private static void saveString(String category, String key, String value) {
+        if (configPath == null) {
+            return;
+        }
+        Configuration config = new Configuration(configPath);
+        config.load();
+        config.get(category, key, value)
+            .set(value);
+        if (config.hasChanged()) {
+            config.save();
+        }
+        loadConfig(configPath);
     }
 
     static {

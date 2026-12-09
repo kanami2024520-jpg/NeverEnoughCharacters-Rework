@@ -4,6 +4,8 @@
 
 这是基于 NeverEnoughCharacters-Rework 的小鹤双拼/音形搜索分支，在 NEI 中支持小鹤双拼、小鹤双拼 + 形码辅助、全拼，以及反引号单键通配。键盘模式和模糊音统一在 `config/NeverEnoughCharacters.cfg` 中配置。
 
+GitHub: https://github.com/kanami2024520-jpg/NeverEnoughCharacters-Rework-flypy
+
 ## 配置（cfg）
 
 键盘模式和模糊音不再通过 NEI 界面维护，统一改：
@@ -57,10 +59,25 @@ B:EnableLuaRules=true
 改完 cfg 后可以在游戏里执行：
 
 ```text
-/nech reload
+/necf reload
 ```
 
 热重载配置和 Lua 脚本，不需要重启游戏。
+
+也可以在游戏里改开关：
+
+```text
+/necf mode quanpin
+/necf mode xiaohe
+/necf mode xiaohe_shape
+
+/necf keyboard quanpin|xiaohe
+/necf shape true|false
+/necf fuzzy true|false
+/necf lua true|false
+```
+
+这些命令会同步写回 `NeverEnoughCharacters.cfg`。
 
 ## Core
 

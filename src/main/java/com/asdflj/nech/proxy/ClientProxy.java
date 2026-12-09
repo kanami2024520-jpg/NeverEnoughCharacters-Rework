@@ -10,6 +10,7 @@ import net.minecraftforge.client.ClientCommandHandler;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.asdflj.nech.NecfCommand;
 import com.asdflj.nech.NechCommand;
 import com.asdflj.nech.NechConfig;
 import com.asdflj.nech.utils.PinInPlugin;
@@ -28,6 +29,7 @@ public class ClientProxy extends CommonProxy {
         NechConfig
             .loadConfig(new File(new File((File) FMLInjectionData.data()[6], "config"), "NeverEnoughCharacters.cfg"));
         ClientCommandHandler.instance.registerCommand(new NechCommand());
+        ClientCommandHandler.instance.registerCommand(new NecfCommand());
         new PinInPlugin().run();
     }
 
