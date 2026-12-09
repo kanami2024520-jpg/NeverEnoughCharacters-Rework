@@ -39,7 +39,28 @@ B:EnableFuzzy=true
 - 全拼模式下，总开关打开时，再按 `EnableFZh2Z`、`EnableFIng2In` 等各项设置生效。
 - 小鹤双拼 / 小鹤双拼 + 形码：无论总开关如何都强制关闭模糊音，避免 `ybff` 误匹配“影粉”。
 
-原有 NEI 里的逗号、括号、电压、Lua 脚本选项保持不变。
+### Lua 规则
+
+```text
+[lua]
+B:EnableLuaRules=true
+```
+
+内置过滤规则现在也走 Lua：
+
+- `common.lua`：匹配时忽略逗号和括号；
+- `gtnh.lua`：匹配时分割 GT 电压，例如 `mvnyc` -> `mv` + `nyc`。
+
+这两个脚本会在首次启动时释放到 `pinin/` 目录，用户自己放的 `.lua` 也会一起加载。  
+没有单独的脚本开关，只有 `EnableLuaRules` 总开关。NEI 设置界面不再提供 NECH 选项。
+
+改完 cfg 后可以在游戏里执行：
+
+```text
+/nech reload
+```
+
+热重载配置和 Lua 脚本，不需要重启游戏。
 
 ## Core
 
@@ -145,7 +166,7 @@ jb``;      -> 双拼 jb，形码 1~2 键都未知
 匹配时忽略括号</br>
 **更符合输入习惯**
 
-支持自定义lua脚本 会在运行的游戏目录下生成pinin的文件夹,你只需要再里面写lua代码就好了
+支持自定义 Lua 脚本。运行目录下会生成 `pinin/` 文件夹，把 `.lua` 放进去即可；`EnableLuaRules=true` 时会全部加载。
 下面是示例
 ```lua
 function text_handler(s)

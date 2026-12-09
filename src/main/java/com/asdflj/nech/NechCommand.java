@@ -12,7 +12,8 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 
 import com.asdflj.nech.proxy.ClientProxy;
-import com.asdflj.nech.utils.LuaPlugin;
+import com.asdflj.nech.utils.Match;
+import com.asdflj.nech.utils.PinInPlugin;
 import com.asdflj.nech.utils.Profiler;
 import com.google.gson.GsonBuilder;
 
@@ -32,7 +33,9 @@ public class NechCommand extends CommandBase {
     public void processCommand(ICommandSender sender, String[] args) {
         if (args.length == 1 && "reload".equals(args[0])) {
             ClientProxy.sendToPlayer("nech.message.lua_script.reload");
-            LuaPlugin.reloadLuaScript();
+            NechConfig.reload();
+            PinInPlugin.reload();
+            Match.onConfigChange();
             ClientProxy.sendToPlayer("nech.message.lua_script.done");
         } else if (args.length == 1 && "profile".equals(args[0])) {
             Thread t = new Thread(() -> {

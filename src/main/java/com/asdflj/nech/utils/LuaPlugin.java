@@ -1,10 +1,12 @@
 package com.asdflj.nech.utils;
 
-import static codechicken.nei.NEIClientConfig.getOptionList;
-
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -16,36 +18,29 @@ import org.luaj.vm2.LuaTable;
 import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.lib.jse.JsePlatform;
 
-import com.asdflj.nech.integration.nei.LuaToggleButton;
 import com.asdflj.nech.proxy.ClientProxy;
 
-import codechicken.nei.NEIClientConfig;
-import codechicken.nei.api.API;
-import codechicken.nei.config.OptionList;
 import cpw.mods.fml.relauncher.FMLInjectionData;
 
 public class LuaPlugin {
 
     static Globals globals = JsePlatform.standardGlobals();
     public static List<LuaObject> list = new ArrayList<>();
-    public static List<LuaToggleButton> btns = new ArrayList<>();
+
+    private static final String[] BUNDLED_SCRIPTS = { "common.lua", "gtnh.lua" };
 
     public static List<LuaObject> readLuaFiles(String directoryPath) {
         List<LuaObject> result = new ArrayList<>();
         File directory = new File(directoryPath);
-        // 检查目录是否存在
         if (!directory.exists() || !directory.isDirectory()) {
-            directory.mkdir();
+            directory.mkdirs();
         }
 
-        // 获取目录下所有.lua文件
         File[] luaFiles = directory.listFiles((dir, name) -> name.endsWith(".lua"));
-
         if (luaFiles == null) {
-            return null;
+            return result;
         }
 
-        // 遍历并读取每个.lua文件的内容
         for (File luaFile : luaFiles) {
             ClientProxy.LOGGER.info("读取文件: {}", luaFile.getName());
             Path path = Paths.get(luaFile.getAbsolutePath());
@@ -60,38 +55,30 @@ public class LuaPlugin {
     }
 
     public static void loadLuaScript() {
-        for (LuaObject luaObject : list) {
-            if (luaObject.getBtn() != null) {
-                OptionList optionList = getOptionList("lua_scripts", NEIClientConfig.getOptionList());
-                if (optionList != null) {
-                    optionList.optionList.remove(luaObject.getBtn());
-                }
-            }
-        }
         list.clear();
-        List<LuaObject> r = readLuaFiles(new File((File) FMLInjectionData.data()[6], "pinin").getPath());
-        if (r != null) {
-            list.addAll(r);
+        File directory = new File((File) FMLInjectionData.data()[6], "pinin");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ClientProxy.LOGGER.warn("无法创建 pinin 目录");
+            return;
         }
+        for (String name : BUNDLED_SCRIPTS) {
+            ensureBundledScript(directory, name);
+        }
+        list.addAll(readLuaFiles(directory.getPath()));
     }
 
-    public static OptionList getOptionList(String name, OptionList optionList) {
-        if (optionList == null) {
-            return null;
+    private static void ensureBundledScript(File directory, String name) {
+        File target = new File(directory, name);
+        if (target.exists()) {
+            return;
         }
-        for (var o : optionList.optionList) {
-            if (o instanceof OptionList l) {
-                if (l.name.equals(name)) {
-                    return l;
-                } else {
-                    OptionList result = getOptionList(name, l);
-                    if (result != null) {
-                        return result;
-                    }
-                }
+        try (InputStream in = LuaPlugin.class.getResourceAsStream("/assets/nech/lua/" + name)) {
+            if (in != null) {
+                Files.copy(in, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
+        } catch (IOException e) {
+            ClientProxy.LOGGER.warn("无法释放内置 Lua 脚本: " + name, e);
         }
-        return null;
     }
 
     public static void reloadLuaScript() {
@@ -104,7 +91,6 @@ public class LuaPlugin {
         private final LuaValue text_handler;
         private final LuaValue input_handler;
         private final LuaValue name;
-        private LuaToggleButton btn;
 
         public LuaObject(Path path) {
             globals.loadfile(path.toString())
@@ -112,21 +98,6 @@ public class LuaPlugin {
             this.text_handler = globals.get("text_handler");
             this.input_handler = globals.get("input_handler");
             this.name = globals.get("name");
-            String name = this.getName();
-            if (name == null || name.isEmpty()) {
-                return;
-            }
-            btn = new LuaToggleButton(name);
-            API.addOption(btn);
-        }
-
-        public LuaToggleButton getBtn() {
-            return btn;
-        }
-
-        public boolean getState() {
-            if (btn == null) return true;
-            return btn.state();
         }
 
         public String textHandler(String t) {
@@ -163,5 +134,4 @@ public class LuaPlugin {
             }
         }
     }
-
 }

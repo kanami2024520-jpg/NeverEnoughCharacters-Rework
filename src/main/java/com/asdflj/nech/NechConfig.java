@@ -21,7 +21,9 @@ public class NechConfig {
     public static boolean EnableFU2V = true;
     public static boolean EnableFuzzy = true;
     public static boolean EnableShapeMarker = true;
+    public static boolean EnableLuaRules = true;
     public static Spell KeyboardType;
+    private static File configPath;
     public static String[] transformerRegExpAdditionalList;
     public static String[] transformerStringAdditionalList;
     public static String[] transformerLateContainsAdditionalList;
@@ -33,6 +35,7 @@ public class NechConfig {
     public NechConfig() {}
 
     public static void loadConfig(File configFile) {
+        configPath = configFile;
         Configuration config = new Configuration(configFile);
         config.load();
         config.get(
@@ -130,6 +133,14 @@ public class NechConfig {
                 "Enable 小鹤形码辅助 (only effective when KeyboardType=xiaohe). Uses ;shape and backtick key wildcards.")
             .getBoolean();
 
+        EnableLuaRules = config
+            .get(
+                "lua",
+                "EnableLuaRules",
+                true,
+                "Enable bundled/user Lua rules (comma/parenthesis normalization and GTNH voltage splitting).")
+            .getBoolean();
+
         if (config.hasChanged()) {
             config.save();
         }
@@ -147,6 +158,12 @@ public class NechConfig {
 
     public static boolean isFuzzyEnabled() {
         return KeyboardType == Spell.QUANPIN && EnableFuzzy;
+    }
+
+    public static void reload() {
+        if (configPath != null) {
+            loadConfig(configPath);
+        }
     }
 
     static {
