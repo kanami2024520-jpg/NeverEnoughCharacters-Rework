@@ -32,9 +32,9 @@ import java.util.logging.Logger;
  *   jb;``     -> 双拼 jb，形码 1~2 键都未知
  * </pre>
  *
- * A token must contain at least one ';' or backtick to enter shape mode. Once it
- * does, the rest of the token may omit ';' and the matcher tries all 0~2 shape
- * keys per character.
+ * The platform adapter normally tries plain 双拼 first. If that fails, or if
+ * the token contains ';'/backtick, this matcher tries all 0~2 shape keys per
+ * character.
  *
  * This class must stay free of Minecraft/NEI dependencies so other loaders and
  * search mods can reuse it.
@@ -62,18 +62,16 @@ public final class ShapeMatcher {
     }
 
     /**
-     * @return {@code null} when the token contains no shape/wildcard marker,
-     *         otherwise whether the name contains a matching sequence.
+     * Tries all 双拼 + optional shape interpretations of the token.
+     *
+     * @return whether the name contains a matching sequence; {@code null} only when
+     *         the shape data is unavailable or the query is null.
      */
     public Boolean match(String name, String query) {
         if (!available || query == null) {
             return null;
         }
         String token = query.toLowerCase(Locale.ROOT);
-        if (token.indexOf(';') < 0 && token.indexOf('`') < 0) {
-            return null;
-        }
-
         String cacheKey = token + '\u0000' + name;
         Boolean cached = resultCache.get(cacheKey);
         if (cached != null) {

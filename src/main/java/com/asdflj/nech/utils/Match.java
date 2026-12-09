@@ -66,35 +66,36 @@ public class Match {
             } catch (Exception ignored) {}
         }
         String queryText = cs.toString();
-        if (NechConfig.isShapeMarkerEnabled() && (queryText.indexOf(';') >= 0 || queryText.indexOf('`') >= 0)) {
-            Boolean shapeResult = SHAPE_MATCHER.match(s, queryText);
-            if (shapeResult != null) {
-                return shapeResult;
-            }
+        if (containsNormal(s, queryText)) {
+            return true;
         }
-        if (queryText.isEmpty()) {
-            return pinInContains(s, cs.toString());
-        }
-        if (inputCache != null && inputCache.left.equals(cs.toString())) {
-            return match(s, inputCache.right);
-        } else {
-            Set<String> list = new HashSet<>();
-            for (Function<String, Set<String>> m : inputMiddleware) {
-                Set<String> r = m.apply(cs.toString());
-                if (r != null && !r.isEmpty()) {
-                    list.addAll(r);
-                }
-            }
-            list = list.stream()
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-            if (list.isEmpty()) {
-                list = ImmutableSet.of(cs.toString());
-            }
-            inputCache = ImmutablePair.of(cs.toString(), list);
-            return match(s, list);
-        }
+        // Lazy OR: only try shape guessing when the normal 双拼/全拼 search failed.
+        return queryText.length() >= 3 && NechConfig.isShapeMarkerEnabled()
+            && Boolean.TRUE.equals(SHAPE_MATCHER.match(s, queryText));
+    }
 
+    private static boolean containsNormal(String s, String queryText) {
+        if (queryText.isEmpty()) {
+            return pinInContains(s, queryText);
+        }
+        if (inputCache != null && inputCache.left.equals(queryText)) {
+            return match(s, inputCache.right);
+        }
+        Set<String> list = new HashSet<>();
+        for (Function<String, Set<String>> m : inputMiddleware) {
+            Set<String> r = m.apply(queryText);
+            if (r != null && !r.isEmpty()) {
+                list.addAll(r);
+            }
+        }
+        list = list.stream()
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        if (list.isEmpty()) {
+            list = ImmutableSet.of(queryText);
+        }
+        inputCache = ImmutablePair.of(queryText, list);
+        return match(s, list);
     }
 
     private static boolean pinInContains(String name, String input) {
