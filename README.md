@@ -89,28 +89,28 @@ B:EnableLuaRules=true
 推荐把 `;` 放在字的结尾：
 
 ```text
-jbra;     金
+jbr;     金
 xlmx;     想
-dsad;     东
+dsa;     东
 ```
 
 例如：
 
 ```text
-hljbra; ingot
+hljbr; ingot
 ```
 
 表示：
 
 ```text
-hljbra;  -> 黄金（黄 hl + 金 jb + 形码 ra，; 结尾）
+hljbr;  -> 黄金（黄 hl + 金 jb + 形码 r，; 结尾）
 ingot    -> 普通英文搜索词，保持原样
 ```
 
 也可以连续写：
 
 ```text
-xlmx;iidsad;xi
+xlmx;iidsa;xi
 ```
 
 拆开是：
@@ -118,7 +118,7 @@ xlmx;iidsad;xi
 ```text
 xlmx;   -> 想
 ii      -> 吃
-dsad;   -> 东
+dsa;   -> 东
 xi      -> 西
 ```
 
@@ -135,9 +135,9 @@ xi      -> 西
 进入形码解析后，后面的字可以省略 `;`，程序会尝试 0~2 位形码的所有可能：
 
 ```text
-jbraxlmx;    -> 金 + 想（jbra 省略了 ;）
-jbra;xlmxii  -> 金 + 想 + 吃（xlmx 省略了 ;）
-jbra         -> 普通双拼没结果时，会尝试金（jb + 形码 ra）等形码解释
+jbrxlmx;    -> 金 + 想（jbr 省略了 ;）
+jbr;xlmxii  -> 金 + 想 + 吃（xlmx 省略了 ;）
+jbr         -> 普通双拼没结果时，会尝试金（jb + 形码 r）等形码解释
 ```
 
 加 `;` 是为了明确结束这个字、缩小范围；不加就让程序猜。
@@ -145,19 +145,18 @@ jbra         -> 普通双拼没结果时，会尝试金（jb + 形码 ra）等�
 也允许前后带普通字面量，例如：
 
 ```text
-4xjbra;xmlj
+4xjbr;xmlj
 ```
 
-表示 `4x` + 金（jbra;）+ 线缆（xm lj）。
+表示 `4x` + 金（jbr;）+ 线缆（xm lj）。
 
 反引号 `` ` `` 表示“这一键未知”，不是整字通配。双拼固定 2 键，形码 1~2 键：
 
 ```text
-j`ra;      -> 声母 j，韵母未知，形码 ra
-``ra;      -> 双拼两键都未知，形码 ra
-jb`a;      -> 双拼 jb，形码第一键未知，第二键 a
-jba`;      -> 双拼 jb，形码第一键 a，第二键未知
-jb``;      -> 双拼 jb，形码 1~2 键都未知
+j`r;       -> 声母 j，韵母未知，形码 r
+``r;       -> 双拼两键都未知，形码 r
+jb`;       -> 双拼 jb，形码第一键未知
+jbr;       -> 双拼 jb，形码 r
 ```
 
 注意：

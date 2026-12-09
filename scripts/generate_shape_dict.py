@@ -2,16 +2,19 @@
 """Generate the 小鹤音形 shape table used by the shape-marker search.
 
 Usage:
-    python3 scripts/generate_shape_dict.py /path/to/rime-flypy
-    python3 scripts/generate_shape_dict.py /path/to/rime-flypy > src/main/resources/assets/nech/shape_dict.txt
+    python3 scripts/generate_shape_dict.py /path/to/rime-flypy \
+      > src/main/resources/assets/nech/shape_dict.txt
 
-The input is the rime-flypy source tree (https://github.com/cubercsl/rime-flypy).
-It reads flypydz.dict.yaml and flypy/flypy.primary.dict.yaml and emits:
+Policy: short-code-only (出简不出全).
 
-    char<TAB>shuangpin1,shuangpin2<TAB>shape1,shape2
+For each character and each 双拼 code:
+  - if a 3-key short code exists, only its 1-letter shape is emitted;
+  - otherwise the 4-key full code's 2-letter shape is emitted.
 
-For a single-character full code like `xlmx` (想), `xl` is the 小鹤双拼 code
-and `mx` is the shape code.  One-letter shape prefixes are accepted too.
+Output format:
+    char<TAB>shuangpin<TAB>shape
+
+`shape` is exactly one or two lowercase letters.
 """
 from __future__ import annotations
 
@@ -47,8 +50,9 @@ def main() -> int:
         print(f"not found: {root / 'flypydz.dict.yaml'}", file=sys.stderr)
         return 1
 
-    sp = defaultdict(set)
-    shapes = defaultdict(set)
+    # char -> shuangpin -> shapes
+    short_shapes = defaultdict(lambda: defaultdict(set))
+    full_shapes = defaultdict(lambda: defaultdict(set))
 
     sources = [root / "flypydz.dict.yaml", root / "flypy" / "flypy.primary.dict.yaml"]
     for source in sources:
@@ -61,20 +65,22 @@ def main() -> int:
             shuangpin = code[:2]
             if len(shuangpin) != 2:
                 continue
-            sp[char].add(shuangpin)
-            if len(code) >= 3:
-                shape = code[2:]
-                if 1 <= len(shape) <= 2:
-                    # Accept the full shape and its one-letter prefix.
-                    shapes[char].add(shape)
-                    shapes[char].add(shape[0])
+            if len(code) == 3:
+                short_shapes[char][shuangpin].add(code[2])
+            elif len(code) == 4:
+                full_shapes[char][shuangpin].add(code[2:4])
 
     print("# Generated from rime-flypy (https://github.com/cubercsl/rime-flypy)")
-    print("# char<TAB>shuangpin codes<TAB>shape codes (1 and 2 letter forms)")
-    for char in sorted(sp, key=lambda c: ord(c)):
-        sp_list = ",".join(sorted(sp[char]))
-        shape_list = ",".join(sorted(shapes.get(char, ())))
-        print(f"{char}\t{sp_list}\t{shape_list}" if shape_list else f"{char}\t{sp_list}\t")
+    print("# char<TAB>shuangpin<TAB>shape")
+    print("# short code wins when present; full code is used only when no short code exists")
+    for char in sorted(short_shapes.keys() | full_shapes.keys(), key=lambda c: ord(c)):
+        for shuangpin in sorted(short_shapes[char].keys() | full_shapes[char].keys()):
+            shapes = short_shapes[char].get(shuangpin)
+            if not shapes:
+                shapes = full_shapes[char].get(shuangpin, set())
+            for shape in sorted(shapes):
+                if 1 <= len(shape) <= 2:
+                    print(f"{char}\t{shuangpin}\t{shape}")
     return 0
 
 
