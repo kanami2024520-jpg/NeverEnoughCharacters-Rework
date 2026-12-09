@@ -179,8 +179,15 @@ jbr;       -> 双拼 jb，形码 r
 NEI-1.7.10-GTNH-flypy-1.0.0.jar
 ```
 
+仓库内下载：
+
+```text
+1.0/NEI-1.7.10-GTNH-flypy-1.0.0.jar
+```
+
 发布流程：
 
+- 构建产物提交在 `main` 的版本目录；
 - push 到 `main`：发布/更新 `pre-latest` 预发布版本（prerelease）；
 - push `v*` tag：发布正式版本，并设为 latest。
 

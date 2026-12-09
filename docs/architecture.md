@@ -5,14 +5,11 @@
 ```text
 main
     源码、Gradle 构建、GitHub Actions
-
-NEI
-    发行分支（orphan），只放 NEI 版本 jar
     1.0/NEI-1.7.10-GTNH-flypy-1.0.0.jar
 ```
 
-- `main` 不提交构建产物；
-- `NEI` 分支专门放 NEI 发行文件；
+- 构建产物直接放在 `main` 的版本目录；
+- 不再维护单独的 `NEI` 分支；
 - GitHub Releases 也会发布同样的主 jar，`pre-latest` 是预发布，`v*` tag 是正式发布。
 
 ## 2. 根目录文件
