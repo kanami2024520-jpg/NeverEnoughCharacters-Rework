@@ -24,12 +24,11 @@ import java.util.logging.Logger;
  * <pre>
  *   jbra;     -> 双拼 jb，形码 ra，分号在字尾
  *   jbra      -> 没有分号时也会尝试“jb + ra”等可能
- *   jb;ra     -> 旧写法，仍然兼容
- *   j`;ra     -> 声母 j，韵母未知，形码 ra
- *   ``;ra     -> 双拼两键都未知，形码 ra
- *   jb;`a     -> 双拼 jb，形码第一键未知，第二键 a
- *   jb;a`     -> 双拼 jb，形码第一键 a，第二键未知
- *   jb;``     -> 双拼 jb，形码 1~2 键都未知
+ *   j`ra;     -> 声母 j，韵母未知，形码 ra
+ *   ``ra;     -> 双拼两键都未知，形码 ra
+ *   jb`a;     -> 双拼 jb，形码第一键未知，第二键 a
+ *   jba`;     -> 双拼 jb，形码第一键 a，第二键未知
+ *   jb``;     -> 双拼 jb，形码 1~2 键都未知
  * </pre>
  *
  * The platform adapter normally tries plain 双拼 first. If that fails, or if
@@ -126,63 +125,41 @@ public final class ShapeMatcher {
             String codePattern = token.substring(tokenPos, tokenPos + 2);
             int afterCode = tokenPos + 2;
 
-            // Old form: code;shape.
-            if (afterCode < token.length() && token.charAt(afterCode) == ';') {
-                int shapeStart = afterCode + 1;
-                for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
-                    if (shapeStart + len > token.length()) {
-                        break;
-                    }
-                    String shapePattern = token.substring(shapeStart, shapeStart + len);
-                    if (!isKeyPattern(shapePattern)) {
-                        continue;
-                    }
-                    Set<Character> allowed = allowedForUnit(codePattern, shapePattern);
-                    if (allowed.isEmpty()) {
-                        continue;
-                    }
-                    if (allowed.contains(nameChar) && matchFrom(token, shapeStart + len, name, namePos + 1, memo)) {
-                        memo.put(key, Boolean.TRUE);
-                        return true;
-                    }
-                }
-            } else {
-                // New form: code + shape (1~2 keys) + ';'.
-                for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
-                    int semi = afterCode + len;
-                    if (semi < token.length() && token.charAt(semi) == ';') {
-                        String shapePattern = token.substring(afterCode, semi);
-                        if (isKeyPattern(shapePattern)) {
-                            Set<Character> allowed = allowedForUnit(codePattern, shapePattern);
-                            if (!allowed.isEmpty() && allowed.contains(nameChar)
-                                && matchFrom(token, semi + 1, name, namePos + 1, memo)) {
-                                memo.put(key, Boolean.TRUE);
-                                return true;
-                            }
+            // End form: code + shape (1~2 keys) + ';'.
+            for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
+                int semi = afterCode + len;
+                if (semi < token.length() && token.charAt(semi) == ';') {
+                    String shapePattern = token.substring(afterCode, semi);
+                    if (isKeyPattern(shapePattern)) {
+                        Set<Character> allowed = allowedForUnit(codePattern, shapePattern);
+                        if (!allowed.isEmpty() && allowed.contains(nameChar)
+                            && matchFrom(token, semi + 1, name, namePos + 1, memo)) {
+                            memo.put(key, Boolean.TRUE);
+                            return true;
                         }
                     }
                 }
+            }
 
-                // Optional semicolon: try code + 2 shape keys, code + 1 shape key, then code only.
-                for (int len = MAX_SHAPE_LENGTH; len >= 1; len--) {
-                    if (afterCode + len <= token.length()) {
-                        String shapePattern = token.substring(afterCode, afterCode + len);
-                        if (isKeyPattern(shapePattern)) {
-                            Set<Character> allowed = allowedForUnit(codePattern, shapePattern);
-                            if (!allowed.isEmpty() && allowed.contains(nameChar)
-                                && matchFrom(token, afterCode + len, name, namePos + 1, memo)) {
-                                memo.put(key, Boolean.TRUE);
-                                return true;
-                            }
+            // Optional semicolon: try code + 2 shape keys, code + 1 shape key, then code only.
+            for (int len = MAX_SHAPE_LENGTH; len >= 1; len--) {
+                if (afterCode + len <= token.length()) {
+                    String shapePattern = token.substring(afterCode, afterCode + len);
+                    if (isKeyPattern(shapePattern)) {
+                        Set<Character> allowed = allowedForUnit(codePattern, shapePattern);
+                        if (!allowed.isEmpty() && allowed.contains(nameChar)
+                            && matchFrom(token, afterCode + len, name, namePos + 1, memo)) {
+                            memo.put(key, Boolean.TRUE);
+                            return true;
                         }
                     }
                 }
+            }
 
-                Set<Character> allowed = allowedForUnit(codePattern, null);
-                if (allowed.contains(nameChar) && matchFrom(token, afterCode, name, namePos + 1, memo)) {
-                    memo.put(key, Boolean.TRUE);
-                    return true;
-                }
+            Set<Character> allowed = allowedForUnit(codePattern, null);
+            if (allowed.contains(nameChar) && matchFrom(token, afterCode, name, namePos + 1, memo)) {
+                memo.put(key, Boolean.TRUE);
+                return true;
             }
         }
 
