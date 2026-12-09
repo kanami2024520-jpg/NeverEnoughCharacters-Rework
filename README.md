@@ -4,7 +4,6 @@
 
 这是 NeverEnoughCharacters-Rework 的小鹤双拼/音形分支，面向 GTNH 1.7.10 的 NEI。支持全拼、小鹤双拼、小鹤双拼 + 形码辅助，以及反引号单键通配；配置写在 `config/NeverEnoughCharacters.cfg`，过滤规则可用 Lua 扩展。
 
-GitHub: https://github.com/kanami2024520-jpg/NeverEnoughCharacters-Rework-flypy
 
 ## 配置（cfg）
 
