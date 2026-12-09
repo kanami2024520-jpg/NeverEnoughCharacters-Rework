@@ -21,7 +21,6 @@ public class NechConfig {
     public static boolean EnableFEng2En = true;
     public static boolean EnableFU2V = true;
     public static boolean EnableFuzzy = true;
-    public static boolean EnableShapeMarker = true;
     public static boolean EnableLuaRules = true;
     public static Spell KeyboardType;
     private static File configPath;
@@ -112,11 +111,7 @@ public class NechConfig {
             "Master switch for fuzzy pinyin. Only effective in quanpin mode; xiaohe modes always disable fuzzy pinyin.")
             .getBoolean();
         String keyboardTypeString = config
-            .get(
-                "general",
-                "KeyboardType",
-                "quanpin",
-                "Keyboard mode: quanpin or xiaohe. Use EnableShapeMarker=true with xiaohe for 小鹤双拼 + 形码辅助.")
+            .get("general", "KeyboardType", "quanpin", "Keyboard mode: quanpin, xiaohe, or xiaohe_shape (小鹤双拼 + 形码辅助).")
             .getString();
 
         try {
@@ -125,14 +120,6 @@ public class NechConfig {
             ClientProxy.LOGGER.error("Invalid keyboard type: " + keyboardTypeString);
             KeyboardType = NechConfig.Spell.QUANPIN;
         }
-
-        EnableShapeMarker = config
-            .get(
-                "general",
-                "EnableShapeMarker",
-                true,
-                "Enable 小鹤形码辅助 (only effective when KeyboardType=xiaohe). Uses ;shape and backtick key wildcards.")
-            .getBoolean();
 
         EnableLuaRules = config
             .get(
@@ -154,7 +141,7 @@ public class NechConfig {
     }
 
     public static boolean isShapeMarkerEnabled() {
-        return KeyboardType == Spell.XIAOHE && EnableShapeMarker;
+        return KeyboardType == Spell.XIAOHE_SHAPE;
     }
 
     public static boolean isFuzzyEnabled() {
@@ -170,49 +157,21 @@ public class NechConfig {
     public static void setMode(String mode) {
         String normalized = mode.toLowerCase(Locale.ROOT);
         String keyboard;
-        boolean shape;
         switch (normalized) {
             case "quanpin":
                 keyboard = "quanpin";
-                shape = false;
                 break;
             case "xiaohe":
                 keyboard = "xiaohe";
-                shape = false;
                 break;
             case "xiaohe_shape":
             case "flypy":
-                keyboard = "xiaohe";
-                shape = true;
+                keyboard = "xiaohe_shape";
                 break;
             default:
                 throw new IllegalArgumentException("mode");
         }
-        if (configPath == null) {
-            return;
-        }
-        Configuration config = new Configuration(configPath);
-        config.load();
-        config.get("general", "KeyboardType", "quanpin")
-            .set(keyboard);
-        config.get("general", "EnableShapeMarker", true)
-            .set(shape);
-        if (config.hasChanged()) {
-            config.save();
-        }
-        loadConfig(configPath);
-    }
-
-    public static void setKeyboardMode(String mode) {
-        String normalized = mode.toLowerCase(Locale.ROOT);
-        if (!normalized.equals("quanpin") && !normalized.equals("xiaohe")) {
-            throw new IllegalArgumentException("keyboard");
-        }
-        saveString("general", "KeyboardType", normalized);
-    }
-
-    public static void setShapeMarker(boolean value) {
-        saveBoolean("general", "EnableShapeMarker", value);
+        saveString("general", "KeyboardType", keyboard);
     }
 
     public static void setFuzzy(boolean value) {
@@ -372,6 +331,7 @@ public class NechConfig {
         QUANPIN(Keyboard.QUANPIN),
         DAQIAN(Keyboard.DAQIAN),
         XIAOHE(Keyboard.XIAOHE),
+        XIAOHE_SHAPE(Keyboard.XIAOHE),
         ZIRANMA(Keyboard.ZIRANMA),
         SOUGOU(Keyboard.SOUGOU),
         GUOBIAO(Keyboard.GUOBIAO),

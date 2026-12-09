@@ -5,5 +5,5 @@ nech.message.lua_script.invalid_file=无效lua脚本%s
 necf.message.reload=配置和Lua脚本已重载
 necf.message.set=%s = %s
 necf.message.mode=模式 = %s
-necf.message.usage=/necf <reload|mode|keyboard|shape|fuzzy|lua> [value]
+necf.message.usage=/necf <reload|mode|fuzzy|lua> [value]
 necf.message.invalid=无效参数: %s

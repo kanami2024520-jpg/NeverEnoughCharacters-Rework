@@ -1,5 +1,5 @@
 
-name: Build and test
+name: Build NEI-1.7.10-GTNH-flypy
 
 on:
   workflow_dispatch:

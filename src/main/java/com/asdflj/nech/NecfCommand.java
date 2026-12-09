@@ -18,7 +18,7 @@ public class NecfCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/necf <reload|mode|keyboard|shape|fuzzy|lua> [value]";
+        return "/necf <reload|mode|fuzzy|lua> [value]";
     }
 
     @Override
@@ -45,22 +45,6 @@ public class NecfCommand extends CommandBase {
                     Match.onConfigChange();
                     message(sender, "necf.message.mode", value);
                     break;
-                case "keyboard":
-                    NechConfig.setKeyboardMode(value);
-                    Match.onConfigChange();
-                    message(sender, "necf.message.set", key, value);
-                    break;
-                case "shape": {
-                    Boolean bool = parseBoolean(value);
-                    if (bool == null) {
-                        message(sender, "necf.message.invalid", value);
-                        return;
-                    }
-                    NechConfig.setShapeMarker(bool);
-                    Match.onConfigChange();
-                    message(sender, "necf.message.set", key, bool);
-                    break;
-                }
                 case "fuzzy": {
                     Boolean bool = parseBoolean(value);
                     if (bool == null) {
@@ -116,15 +100,12 @@ public class NecfCommand extends CommandBase {
     @Override
     public List<String> addTabCompletionOptions(ICommandSender sender, String[] args) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "reload", "mode", "keyboard", "shape", "fuzzy", "lua");
+            return getListOfStringsMatchingLastWord(args, "reload", "mode", "fuzzy", "lua");
         }
         if (args.length == 2) {
             switch (args[0].toLowerCase()) {
                 case "mode":
                     return getListOfStringsMatchingLastWord(args, "quanpin", "xiaohe", "xiaohe_shape");
-                case "keyboard":
-                    return getListOfStringsMatchingLastWord(args, "quanpin", "xiaohe");
-                case "shape":
                 case "fuzzy":
                 case "lua":
                     return getListOfStringsMatchingLastWord(args, "true", "false");

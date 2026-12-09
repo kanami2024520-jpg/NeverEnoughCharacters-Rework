@@ -5,5 +5,5 @@ nech.message.lua_script.invalid_file=Invalid Lua script: %s
 necf.message.reload=Config and Lua scripts reloaded
 necf.message.set=%s = %s
 necf.message.mode=mode = %s
-necf.message.usage=/necf <reload|mode|keyboard|shape|fuzzy|lua> [value]
+necf.message.usage=/necf <reload|mode|fuzzy|lua> [value]
 necf.message.invalid=Invalid value: %s

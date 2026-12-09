@@ -100,6 +100,10 @@ public class NechCommand extends CommandBase {
                 case "xiaohe":
                     NechConfig.setKeyboard(NechConfig.Spell.XIAOHE);
                     break;
+                case "xiaohe_shape":
+                case "flypy":
+                    NechConfig.setKeyboard(NechConfig.Spell.XIAOHE_SHAPE);
+                    break;
                 case "ziranma":
                     NechConfig.setKeyboard(NechConfig.Spell.ZIRANMA);
                     break;
@@ -138,6 +142,7 @@ public class NechCommand extends CommandBase {
                 "quanpin",
                 "daqian",
                 "xiaohe",
+                "xiaohe_shape",
                 "ziranma",
                 "sougou",
                 "guobiao",
