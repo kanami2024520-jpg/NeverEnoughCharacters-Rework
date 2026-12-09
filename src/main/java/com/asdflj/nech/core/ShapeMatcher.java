@@ -4,9 +4,10 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -22,14 +23,15 @@ import java.util.logging.Logger;
  * </p>
  *
  * <pre>
- *   jbra;     -> 双拼 jb，形码 ra，分号在字尾
- *   jbra      -> 没有分号时也会尝试“jb + ra”等可能
- *   j`ra;     -> 声母 j，韵母未知，形码 ra
- *   ``ra;     -> 双拼两键都未知，形码 ra
- *   jb`a;     -> 双拼 jb，形码第一键未知，第二键 a
- *   jba`;     -> 双拼 jb，形码第一键 a，第二键未知
- *   jb``;     -> 双拼 jb，形码 1~2 键都未知
+ *   jbr;      -> 双拼 jb，形码 r（简码）
+ *   jbr       -> 省略 ; 时也会尝试
+ *   j`r;      -> 声母 j，韵母未知，形码 r
+ *   ``r;      -> 双拼两键都未知，形码 r
+ *   jb`;      -> 双拼 jb，形码第一键未知
  * </pre>
+ *
+ * The generated table follows “出简不出全”: a character with a 3-key short
+ * code only exposes that 1-letter shape; the 4-key full shape is omitted.
  *
  * The platform adapter normally tries plain 双拼 first. If that fails, or if
  * the token contains ';'/backtick, this matcher tries all 0~2 shape keys per
@@ -44,9 +46,7 @@ public final class ShapeMatcher {
     private static final int MAX_SHAPE_LENGTH = 2;
     private static final int RESULT_CACHE_MAX = 4096;
 
-    private final Map<String, Set<Character>> codeToChars = new HashMap<>();
-    private final Map<Character, Set<String>> charToShapes = new HashMap<>();
-    private final Map<String, Set<Character>> shapeToChars = new HashMap<>();
+    private final List<Entry> entries = new ArrayList<>();
     private final Map<String, Set<Character>> allowedCache = new ConcurrentHashMap<>();
     private final Map<String, Boolean> resultCache = new ConcurrentHashMap<>();
 
@@ -177,64 +177,15 @@ public final class ShapeMatcher {
     private Set<Character> allowedForUnit(String codePattern, String shapePattern) {
         String key = "U:" + codePattern + '\u0000' + (shapePattern == null ? "" : shapePattern);
         return allowedCache.computeIfAbsent(key, ignored -> {
-            Set<Character> codeChars = charsForCode(codePattern);
-            if (codeChars.isEmpty()) {
-                return Collections.emptySet();
-            }
-            if (shapePattern == null || shapePattern.isEmpty()) {
-                return codeChars;
-            }
-            Set<Character> shapeChars = charsForShape(shapePattern);
-            if (shapeChars.isEmpty()) {
-                return Collections.emptySet();
-            }
             Set<Character> result = new HashSet<>();
-            if (codeChars.size() <= shapeChars.size()) {
-                for (Character c : codeChars) {
-                    if (shapeChars.contains(c)) {
-                        result.add(c);
-                    }
+            for (Entry entry : entries) {
+                if (!matchesPattern(entry.shuangpin, codePattern)) {
+                    continue;
                 }
-            } else {
-                for (Character c : shapeChars) {
-                    if (codeChars.contains(c)) {
-                        result.add(c);
-                    }
+                if (shapePattern != null && !shapePattern.isEmpty() && !matchesPattern(entry.shape, shapePattern)) {
+                    continue;
                 }
-            }
-            return result;
-        });
-    }
-
-    private Set<Character> charsForCode(String pattern) {
-        if (pattern.indexOf('`') < 0) {
-            Set<Character> exact = codeToChars.get(pattern);
-            return exact == null ? Collections.emptySet() : exact;
-        }
-        String key = "C:" + pattern;
-        return allowedCache.computeIfAbsent(key, ignored -> {
-            Set<Character> result = new HashSet<>();
-            for (Map.Entry<String, Set<Character>> entry : codeToChars.entrySet()) {
-                if (matchesPattern(entry.getKey(), pattern)) {
-                    result.addAll(entry.getValue());
-                }
-            }
-            return result;
-        });
-    }
-
-    private Set<Character> charsForShape(String pattern) {
-        if (pattern.indexOf('`') < 0) {
-            Set<Character> exact = shapeToChars.get(pattern);
-            return exact == null ? Collections.emptySet() : exact;
-        }
-        String key = "S:" + pattern;
-        return allowedCache.computeIfAbsent(key, ignored -> {
-            Set<Character> result = new HashSet<>();
-            for (Map.Entry<String, Set<Character>> entry : shapeToChars.entrySet()) {
-                if (matchesPattern(entry.getKey(), pattern)) {
-                    result.addAll(entry.getValue());
-                }
+                result.add(entry.ch);
             }
             return result;
         });
@@ -276,6 +227,7 @@ public final class ShapeMatcher {
         }
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
+            Set<Character> chars = new HashSet<>();
             while ((line = reader.readLine()) != null) {
                 line = line.trim();
                 if (line.isEmpty() || line.startsWith("#")) {
@@ -285,30 +237,39 @@ public final class ShapeMatcher {
                 if (parts.length < 3 || parts[0].length() != 1) {
                     continue;
                 }
+                String shuangpin = parts[1];
+                String shape = parts[2];
+                if (shuangpin.length() != 2 || shape.length() < 1 || shape.length() > MAX_SHAPE_LENGTH) {
+                    continue;
+                }
+                if (!isKeyPattern(shuangpin) || !isKeyPattern(shape)) {
+                    continue;
+                }
+                if (shuangpin.indexOf('`') >= 0 || shape.indexOf('`') >= 0) {
+                    continue;
+                }
                 char c = parts[0].charAt(0);
-                for (String shuangpin : parts[1].split(",")) {
-                    if (shuangpin.length() == 2) {
-                        codeToChars.computeIfAbsent(shuangpin, ignored -> new HashSet<>())
-                            .add(c);
-                    }
-                }
-                for (String shape : parts[2].split(",")) {
-                    if (shape.length() >= 1 && shape.length() <= MAX_SHAPE_LENGTH) {
-                        charToShapes.computeIfAbsent(c, ignored -> new HashSet<>())
-                            .add(shape);
-                        shapeToChars.computeIfAbsent(shape, ignored -> new HashSet<>())
-                            .add(c);
-                    }
-                }
+                entries.add(new Entry(c, shuangpin, shape));
+                chars.add(c);
             }
-            available = !codeToChars.isEmpty();
-            LOGGER.info(
-                () -> "Loaded shape dictionary: " + charToShapes.size()
-                    + " characters, "
-                    + codeToChars.size()
-                    + " shuangpin codes");
+            available = !entries.isEmpty();
+            LOGGER
+                .info(() -> "Loaded shape dictionary: " + chars.size() + " characters, " + entries.size() + " entries");
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Failed to load shape dictionary", e);
+        }
+    }
+
+    private static final class Entry {
+
+        private final char ch;
+        private final String shuangpin;
+        private final String shape;
+
+        private Entry(char ch, String shuangpin, String shape) {
+            this.ch = ch;
+            this.shuangpin = shuangpin;
+            this.shape = shape;
         }
     }
 }

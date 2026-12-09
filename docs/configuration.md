@@ -24,6 +24,14 @@ S:KeyboardType=quanpin
 不再需要 `EnableShapeMarker`。  
 `xiaohe_shape` 会启用 `;` 形码、反引号单键通配和自动猜测。
 
+形码表按 `primary` 的实际编码决定简码/全码：
+
+- 有 3 键简码，且全码也在 `primary` 中：简码和全码都匹配；
+  - 例如 `罐` 只有简码 `grf`，`grff` 不匹配；
+  - `金` 同时有 `jbr` 和 `jbra`，两者都匹配；
+  - `东` 同时有 `dsa` 和 `dsad`，两者都匹配；
+- 没有简码的字使用全码，例如 `想` 用 `xlmx`。
+
 ## 2. 模糊音
 
 ```text

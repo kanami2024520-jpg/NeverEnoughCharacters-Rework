@@ -68,25 +68,25 @@ public final class ShapeMatcher {
 形码以“字”为单位：双拼固定 2 键，形码 1~2 键。
 
 ```text
-jbra;         金（jb + ra）
-xlmx;         想（xl + mx）
-dsad;         东（ds + ad）
+jbr; / jbra;   金（简码、全码都保留）
+grf;           罐（只有简码，grff 不匹配）
+dsa; / dsad;   东（简码、全码都保留）
+xlmx;          想（无简码，使用全码）
 ```
 
 - 结尾 `;`：明确结束这个字，缩小范围；
 - 省略 `;`：解析器会尝试 0~2 位形码；
-- token 中可以有普通字面量，例如 `4xjbra;xmlj`；
+- token 中可以有普通字面量，例如 `4xjbr;xmlj`；
 - 反引号表示“这一键未知”，不是整字通配；
 - 双拼/形码模式本身不区分大小写，平台适配层会转小写。
 
 反引号示例：
 
 ```text
-j`ra;     声母 j，韵母未知，形码 ra
-``ra;     双拼两键都未知，形码 ra
-jb`a;     双拼 jb，形码第一键未知，第二键 a
-jba`;     双拼 jb，形码第一键 a，第二键未知
-jb``;     双拼 jb，形码 1~2 键都未知
+j`r;      声母 j，韵母未知，形码 r
+``r;      双拼两键都未知，形码 r
+jb`;      双拼 jb，形码第一键未知
+jbr;      双拼 jb，形码 r
 ```
 
 ### 匹配规则
@@ -138,22 +138,113 @@ jb``;     双拼 jb，形码 1~2 键都未知
 
 | 索引 | 内容 |
 |---|---|
-| `codeToChars` | 双拼码 -> 汉字集合 |
-| `charToShapes` | 汉字 -> 1/2 位形码集合 |
-| `shapeToChars` | 形码 -> 汉字集合 |
+| `entries` | `(字, 双拼, 形码)` 条目集合 |
 
-模式中的 `` ` `` 会在这些索引上做通配匹配，例如：
+数据按 `primary` 的实际编码生成：
+
+- 有 3 键简码，且全码也在 `primary` 中：简码和全码都保留；
+- 有 3 键简码，但全码只在 `flypydz` 中：不保留全码；
+- 没有简码：使用全码。
+
+例如：
+
+- `金`：`jbr` 和 `jbra` 都匹配；
+- `罐`：只有 `grf` 匹配，`grff` 不匹配；
+- `东`：`dsa` 和 `dsad` 都匹配；
+- `想`：使用 `xlmx`。
+
+模式中的 `` ` `` 会在条目上做通配匹配，例如：
 
 - `j?` 匹配所有以 j 开头的双拼码；
 - `?a` 匹配所有以 a 结尾的形码；
 - `??` 匹配任意双拼码。
 
-## 5. 示例
+## 5. `CoreMatchEngine` 目标设计（下一阶段）
+
+当前 `core` 只有 `ShapeMatcher`；PinIn、键盘和模糊音仍在 `utils.Match`。  
+下一步把普通拼音和形码统一进 core：
+
+```text
+core/
+├── SearchEngine.java       接口
+├── SearchOptions.java      键盘 / 模糊音 / 形码开关
+├── PinInLoader.java        PinIn 字典加载 + 扩展字符
+├── ShapeMatcher.java       形码匹配
+└── CoreMatchEngine.java    PinIn + 形码
+```
+
+### `SearchOptions`
+
+```java
+public final class SearchOptions {
+    public final Keyboard keyboard;   // PinIn Keyboard
+    public final boolean fZh2Z;
+    public final boolean fSh2S;
+    public final boolean fCh2C;
+    public final boolean fAng2An;
+    public final boolean fIng2In;
+    public final boolean fEng2En;
+    public final boolean fU2V;
+    public final boolean shapeMarker;
+}
+```
+
+### `CoreMatchEngine`
+
+```java
+public final class CoreMatchEngine implements SearchEngine {
+    public CoreMatchEngine(InputStream shapeData);
+    public void configure(SearchOptions options);
+    public boolean normalContains(String text, String query);
+    public Boolean shapeMatch(String text, String query);
+    public boolean matches(String text, String query);
+    public PinIn pinIn();
+    public void refresh();
+}
+```
+
+职责：
+
+- `normalContains`：纯 PinIn 全拼/双拼；
+- `shapeMatch`：`ShapeMatcher`，仅在 `shapeMarker=true` 且普通匹配失败后使用；
+- `matches`：`normalContains || shapeMatch`；
+- `pinIn()`：给 NEI 高亮和旧接口复用；
+- `configure`：把 cfg 的键盘/模糊音/形码开关应用到 PinIn；
+- `refresh`：清空形码缓存。
+
+### `Match` 的职责变化
+
+`Match` 保留平台相关部分：
+
+- Lua `textMiddleware` / `inputMiddleware`；
+- NEI 输入缓存；
+- 高亮；
+- `SEARCH_ENGINE` 适配。
+
+普通匹配和形码匹配改为调用 `CoreMatchEngine`。  
+这样 JEI/EMI/原版适配器只需要：
+
+1. 构造 `CoreMatchEngine`；
+2. 从平台配置生成 `SearchOptions`；
+3. 提供物品名/tooltip 和查询。
+
+### 迁移步骤
+
+1. 新增 `SearchOptions` / `PinInLoader` / `CoreMatchEngine`；
+2. 把 `Match.Loader`、PinIn `context`、形码 `ShapeMatcher` 移入 core；
+3. `Match` 改为委托；
+4. `NechConfig` 增加 `toSearchOptions()`；
+5. 保持 NEI 行为不变，跑现有测试；
+6. 之后再接 JEI/EMI 时复用 `CoreMatchEngine`。
+
+当前这一步尚未实现，属于下一阶段的独立 PR。
+
+## 6. 示例
 
 ```java
 try (InputStream in = getClass().getResourceAsStream("/assets/nech/shape_dict.txt")) {
     ShapeMatcher matcher = new ShapeMatcher(in);
-    if (matcher.match("黄金 ingot", "hljbra;")) {
+    if (matcher.match("黄金 ingot", "hljbr;")) {
         // 匹配
     }
 }
