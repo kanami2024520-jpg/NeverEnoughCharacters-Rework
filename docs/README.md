@@ -6,7 +6,7 @@
 |---|---|
 | [architecture.md](architecture.md) | 仓库结构、源码分层、数据流、模块职责 |
 | [core-api.md](core-api.md) | `SearchEngine`、`ShapeMatcher` 等核心 API 与匹配规则 |
-| [configuration.md](configuration.md) | cfg 配置项、三种键盘模式、`/necf` 命令、热重载 |
+| [configuration.md](configuration.md) | cfg 配置项、三种键盘模式、`/nech` 命令、热重载 |
 | [lua.md](lua.md) | Lua 规则 API、内置脚本、用户脚本、AND 语义 |
 | [nei.md](nei.md) | NEI 适配层、搜索 Provider、tooltip、ASM 兼容 |
 | [build-release.md](build-release.md) | 构建产物、`main` / `NEI` 分支、Action、预发布与正式发布 |
@@ -24,15 +24,15 @@
 - 反引号表示单个未知键；
 - Lua 过滤规则（逗号、括号、GT 电压、用户自定义）；
 - 无 NEI 设置界面，统一 cfg 配置；
-- `/necf` 命令修改配置并热重载。
+- `/nech` 命令修改配置并热重载。
 
 ## 常用命令
 
 ```text
-/necf reload
-/necf mode quanpin|xiaohe|xiaohe_shape
-/necf fuzzy true|false
-/necf lua true|false
+/nech reload
+/nech mode quanpin|xiaohe|xiaohe_shape
+/nech fuzzy true|false
+/nech lua true|false
 ```
 
 ## 仓库

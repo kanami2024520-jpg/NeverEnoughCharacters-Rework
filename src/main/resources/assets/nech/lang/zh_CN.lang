@@ -1,9 +1,7 @@
-nech.message.lua_script.reload=重新加载配置和Lua脚本
-nech.message.lua_script.done=加载结束
+nech.message.reload=正在重新加载配置和Lua脚本
+nech.message.done=加载结束
+nech.message.set=%s = %s
+nech.message.mode=模式 = %s
+nech.message.usage=/nech <reload|mode|fuzzy|lua|verbose|profile> [value]
+nech.message.invalid=无效参数: %s
 nech.message.lua_script.invalid_file=无效lua脚本%s
-
-necf.message.reload=配置和Lua脚本已重载
-necf.message.set=%s = %s
-necf.message.mode=模式 = %s
-necf.message.usage=/necf <reload|mode|fuzzy|lua> [value]
-necf.message.invalid=无效参数: %s

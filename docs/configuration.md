@@ -70,25 +70,25 @@ pinin/*.lua
 
 ## 4. 命令
 
-### 4.1 `/necf`（推荐）
+所有功能统一在 `/nech`：
 
 ```text
-/necf reload
+/nech reload
 ```
 
 重新读取 cfg、重建 Lua 中间件、刷新 PinIn/形码配置。
 
 ```text
-/necf mode quanpin
-/necf mode xiaohe
-/necf mode xiaohe_shape
+/nech mode quanpin
+/nech mode xiaohe
+/nech mode xiaohe_shape
 ```
 
 切换模式，并写回 `KeyboardType`。
 
 ```text
-/necf fuzzy true|false
-/necf lua true|false
+/nech fuzzy true|false
+/nech lua true|false
 ```
 
 布尔值支持：
@@ -97,38 +97,33 @@ pinin/*.lua
 true / false / on / off / 1 / 0 / 开 / 关
 ```
 
-这些命令都会**保存到 cfg**，不只是改内存。
+这些设置命令都会**保存到 cfg**，不只是改内存。
 
-### 4.2 `/nech`（旧命令/调试）
-
-仍保留：
+调试命令：
 
 ```text
-/nech reload
-/nech keyboard <方案>
 /nech verbose true|false
 /nech profile
 ```
 
-注意：`/nech keyboard` 只改运行时，不写 cfg。  
-要持久化请用 `/necf mode`。
+`verbose` 只改运行时，不写 cfg。
 
 ## 5. 修改后如何生效
 
 方式一：
 
 ```text
-/necf reload
+/nech reload
 ```
 
 方式二：重启游戏。
 
 ## 6. 推荐流程
 
-1. 用 `/necf mode xiaohe_shape` 切到小鹤 + 形码；
-2. 用 `/necf fuzzy true` 或 `false` 控制全拼模糊音；
-3. 用 `/necf lua true` 或 `false` 统一开关 Lua 规则；
-4. 改了 Lua 文件后执行 `/necf reload`。
+1. 用 `/nech mode xiaohe_shape` 切到小鹤 + 形码；
+2. 用 `/nech fuzzy true` 或 `false` 控制全拼模糊音；
+3. 用 `/nech lua true` 或 `false` 统一开关 Lua 规则；
+4. 改了 Lua 文件后执行 `/nech reload`。
 
 ## 7. 配置写入实现
 

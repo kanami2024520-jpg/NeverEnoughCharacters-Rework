@@ -21,7 +21,7 @@ pinin/gtnh.lua
 
 - 同时加载 `pinin/` 下所有用户 `.lua`；
 - 没有单脚本开关，`EnableLuaRules=false` 时全部不加载；
-- 修改脚本后执行 `/necf reload` 或在游戏里重新加载。
+- 修改脚本后执行 `/nech reload` 或在游戏里重新加载。
 
 ## 2. API
 

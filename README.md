@@ -67,7 +67,7 @@ B:EnableLuaRules=true
 改完 cfg 后可以在游戏里执行：
 
 ```text
-/necf reload
+/nech reload
 ```
 
 热重载配置和 Lua 脚本，不需要重启游戏。
@@ -75,11 +75,11 @@ B:EnableLuaRules=true
 也可以在游戏里改开关：
 
 ```text
-/necf mode quanpin
-/necf mode xiaohe
-/necf mode xiaohe_shape
-/necf fuzzy true|false
-/necf lua true|false
+/nech mode quanpin
+/nech mode xiaohe
+/nech mode xiaohe_shape
+/nech fuzzy true|false
+/nech lua true|false
 ```
 
 这些命令会同步写回 `NeverEnoughCharacters.cfg`。

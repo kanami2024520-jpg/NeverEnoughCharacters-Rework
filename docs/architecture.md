@@ -59,8 +59,7 @@ src/main/java/com/asdflj/nech
 │   └── ...
 ├── proxy/                   Forge 代理
 ├── NechConfig.java          cfg 读取/写入/热重载
-├── NecfCommand.java         /necf 命令
-├── NechCommand.java         /nech 旧命令
+├── NechCommand.java         /nech 配置/调试命令
 └── NeverEnoughCharacters.java 模组入口
 ```
 
