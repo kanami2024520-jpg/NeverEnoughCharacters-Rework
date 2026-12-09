@@ -47,17 +47,18 @@ NEI-1.7.10-GTNH-flypy-1.0.0-sources.jar
 
 默认发布只使用主 jar；其他 jar 只保留在 GitHub Actions artifact 里给开发者。
 
-## 3. 发行目录
+## 3. 发行方式
 
 ```text
 main
-├── 源码、Gradle 构建、GitHub Actions
-└── 1.0/NEI-1.7.10-GTNH-flypy-1.0.0.jar
+└── 源码、Gradle 构建、GitHub Actions
 ```
 
-发行 jar 直接提交在 `main` 的版本目录，不再维护单独的 `NEI` 分支。
+构建产物不提交到 Git 仓库：
 
-> 二进制放进 Git 会让仓库变大；GitHub Releases/Actions 仍然是主要分发方式，仓库内保留一份便于直接下载。
+- 正式版：GitHub Releases；
+- 日常构建：GitHub Actions artifact；
+- 不再维护单独的 `NEI` 分支，也不在 `main` 放二进制 jar。
 
 ## 4. GitHub Actions
 
@@ -119,21 +120,15 @@ git push origin v1.0.0
 
 如果只是日常构建，不需要打 tag；`main` push 会自动更新 `pre-latest`。
 
-## 6. 更新 main 的发行目录
+## 6. 发布新版本
 
-当前 `main` 结构：
+1. 修改 `build.gradle.kts` 的版本号；
+2. 提交并推送 `main`；
+3. 等待 Build/Release 工作流通过；
+4. 打 `v<version>` tag 并推送；
+5. Release 工作流会构建并发布正式版。
 
-```text
-1.0/NEI-1.7.10-GTNH-flypy-1.0.0.jar
-```
-
-发布新版本时：
-
-1. 下载 Action/Release 的主 jar；
-2. 在 `main` 新建版本目录，例如 `1.1/`；
-3. 放入 `NEI-1.7.10-GTNH-flypy-<version>.jar`；
-4. 提交并推送 `main`；
-5. 打 `v<version>` tag 触发正式 Release。
+构建产物只出现在 GitHub Releases 和 Actions artifact，不提交到仓库。
 
 ## 7. 版本号
 
@@ -143,5 +138,4 @@ git push origin v1.0.0
 1.0.0
 ```
 
-版本号在 `build.gradle.kts` 的 `version` 中维护。  
-发布新版本时同步修改版本号、tag 和 `main` 的版本目录。
+版本号在 `build.gradle.kts` 的 `version` 中维护。

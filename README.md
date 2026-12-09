@@ -19,7 +19,7 @@
 ## 下载
 
 - [GitHub Release v1.0.0](https://github.com/kanami2024520-jpg/NeverEnoughCharacters-Rework-flypy/releases/tag/v1.0.0)
-- [仓库内 1.0.0 jar](1.0/NEI-1.7.10-GTNH-flypy-1.0.0.jar)
+- [GitHub Actions 构建产物](https://github.com/kanami2024520-jpg/NeverEnoughCharacters-Rework-flypy/actions)
 
 ```text
 NEI-1.7.10-GTNH-flypy-1.0.0.jar
@@ -216,15 +216,14 @@ NEI-1.7.10-GTNH-flypy-1.0.0.jar
 v1.0.0  Latest
 ```
 
-仓库内发行文件：
+构建产物不提交到 Git 仓库：
 
-```text
-1.0/NEI-1.7.10-GTNH-flypy-1.0.0.jar
-```
+- 正式版：GitHub Releases；
+- 日常构建：GitHub Actions artifact；
+- `main` 只保留源码、构建流程和文档。
 
 发布流程：
 
-- 构建产物提交在 `main` 的版本目录；
 - push 到 `main`：更新 `pre-latest` 预发布；
 - push `v*` tag：发布正式版本，并设为 latest。
 
