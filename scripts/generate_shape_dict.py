@@ -5,11 +5,15 @@ Usage:
     python3 scripts/generate_shape_dict.py /path/to/rime-flypy \
       > src/main/resources/assets/nech/shape_dict.txt
 
-Policy: short-code-only (出简不出全).
+Policy is based on the primary table, not a global short-only rule:
 
-For each character and each 双拼 code:
-  - if a 3-key short code exists, only its 1-letter shape is emitted;
-  - otherwise the 4-key full code's 2-letter shape is emitted.
+  - if a character has a 3-key short code in primary, only that short shape is
+    guaranteed to be encoded;
+  - if the 4-key full code is also present in primary, it stays as a valid
+    candidate too;
+  - if the full code only exists in flypydz (and not primary), it is omitted
+    when a short code exists;
+  - if there is no short code, the full code is used.
 
 Output format:
     char<TAB>shuangpin<TAB>shape
@@ -51,11 +55,16 @@ def main() -> int:
         return 1
 
     # char -> shuangpin -> shapes
-    short_shapes = defaultdict(lambda: defaultdict(set))
-    full_shapes = defaultdict(lambda: defaultdict(set))
+    short_primary = defaultdict(lambda: defaultdict(set))
+    short_flypydz = defaultdict(lambda: defaultdict(set))
+    full_primary = defaultdict(lambda: defaultdict(set))
+    full_flypydz = defaultdict(lambda: defaultdict(set))
 
-    sources = [root / "flypydz.dict.yaml", root / "flypy" / "flypy.primary.dict.yaml"]
-    for source in sources:
+    sources = [
+        (root / "flypydz.dict.yaml", short_flypydz, full_flypydz),
+        (root / "flypy" / "flypy.primary.dict.yaml", short_primary, full_primary),
+    ]
+    for source, short_target, full_target in sources:
         if not source.exists():
             continue
         for char, code in read_yaml_rows(source):
@@ -66,18 +75,33 @@ def main() -> int:
             if len(shuangpin) != 2:
                 continue
             if len(code) == 3:
-                short_shapes[char][shuangpin].add(code[2])
+                short_target[char][shuangpin].add(code[2])
             elif len(code) == 4:
-                full_shapes[char][shuangpin].add(code[2:4])
+                full_target[char][shuangpin].add(code[2:4])
 
     print("# Generated from rime-flypy (https://github.com/cubercsl/rime-flypy)")
     print("# char<TAB>shuangpin<TAB>shape")
-    print("# short code wins when present; full code is used only when no short code exists")
-    for char in sorted(short_shapes.keys() | full_shapes.keys(), key=lambda c: ord(c)):
-        for shuangpin in sorted(short_shapes[char].keys() | full_shapes[char].keys()):
-            shapes = short_shapes[char].get(shuangpin)
-            if not shapes:
-                shapes = full_shapes[char].get(shuangpin, set())
+    print("# short code from primary; full code kept only when it is also in primary")
+    all_chars = short_primary.keys() | short_flypydz.keys() | full_primary.keys() | full_flypydz.keys()
+    for char in sorted(all_chars, key=lambda c: ord(c)):
+        all_sp = (
+            short_primary[char].keys()
+            | short_flypydz[char].keys()
+            | full_primary[char].keys()
+            | full_flypydz[char].keys()
+        )
+        for shuangpin in sorted(all_sp):
+            short = short_primary[char].get(shuangpin, set()) | short_flypydz[char].get(shuangpin, set())
+            full_in_primary = full_primary[char].get(shuangpin, set())
+            full_only_flypydz = full_flypydz[char].get(shuangpin, set())
+
+            if short:
+                shapes = set(short)
+                # 出简让全/不让全: full code still allowed if primary contains it.
+                shapes |= full_in_primary
+            else:
+                shapes = set(full_in_primary) or set(full_only_flypydz)
+
             for shape in sorted(shapes):
                 if 1 <= len(shape) <= 2:
                     print(f"{char}\t{shuangpin}\t{shape}")

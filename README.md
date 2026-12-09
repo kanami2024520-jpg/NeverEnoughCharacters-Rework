@@ -89,23 +89,26 @@ B:EnableLuaRules=true
 推荐把 `;` 放在字的结尾：
 
 ```text
-jbr;     金
-xlmx;     想
-dsa;     东
+jbr; / jbra;   金
+grf;           罐（grff 不匹配）
+dsa; / dsad;   东
+xlmx;          想
 ```
 
 例如：
 
 ```text
-hljbr; ingot
+hljbra; ingot
 ```
 
 表示：
 
 ```text
-hljbr;  -> 黄金（黄 hl + 金 jb + 形码 r，; 结尾）
-ingot    -> 普通英文搜索词，保持原样
+hljbra; -> 黄金（黄 hl + 金 jb + 形码 ra，; 结尾）
+ingot   -> 普通英文搜索词，保持原样
 ```
+
+`hljbr;` 也可以，金同时保留了 3 键简码和 4 键全码。
 
 也可以连续写：
 
