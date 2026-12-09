@@ -44,7 +44,11 @@ docs/                   本文档
 src/main/java/com/asdflj/nech
 ├── core/                    平台无关核心
 │   ├── SearchEngine.java    通用匹配接口
+│   ├── SearchOptions.java   键盘 / 模糊音 / 形码开关
+│   ├── FuzzyFlag.java        模糊音枚举
+│   ├── PinInLoader.java      PinIn 字典加载 + 扩展字符
 │   ├── ShapeMatcher.java    双拼/形码/反引号匹配
+│   ├── CoreMatchEngine.java PinIn + 键盘 + 模糊音 + 形码
 │   ├── mixins/              Mixin 实现
 │   └── transform/           ASM 转换器
 ├── platform/nei/            NEI 适配层
@@ -52,7 +56,7 @@ src/main/java/com/asdflj/nech
 │   ├── NechSearchParserProvider.java
 │   └── NechTooltipSearchParserProvider.java
 ├── utils/                   搜索公共逻辑
-│   ├── Match.java           PinIn / 形码 / 缓存 / 高亮
+│   ├── Match.java           Lua 中间件 / 缓存 / 高亮 / 适配
 │   ├── PinInPlugin.java     Lua 中间件装配
 │   ├── LuaPlugin.java       Lua 加载与调用
 │   ├── Profiler.java        性能分析
@@ -77,9 +81,10 @@ Match.contains(text, query)
   ├─ textMiddleware（Lua 文本变换）
   ├─ containsNormal
   │    ├─ inputMiddleware（Lua / 电压拆分）
-  │    └─ PinIn（全拼/双拼/模糊音）
-  └─ ShapeMatcher（普通匹配失败后，或带 ; / 反引号）
-       └─ 双拼 + 形码 + 单键通配
+  │    └─ CoreMatchEngine.normalContains
+  │         └─ PinIn（全拼/双拼/模糊音）
+  └─ CoreMatchEngine.shapeMatch（普通匹配失败后）
+       └─ ShapeMatcher（双拼 + 形码 + 单键通配）
   ↓
 返回 true/false 给 NEI ItemFilter
 ```
@@ -90,9 +95,9 @@ Match.contains(text, query)
 
 | 层 | 负责 | 不负责 |
 |---|---|---|
-| `core` | 形码解析/匹配、通用接口 | NEI、Minecraft、配置 UI |
+| `core` | PinIn、键盘、模糊音、形码、通用接口 | NEI、Minecraft、配置 UI |
 | `platform/nei` | NEI 搜索 Provider | 核心匹配算法 |
-| `utils.Match` | PinIn 接入、Lua 中间件、缓存、高亮 | NEI UI |
+| `utils.Match` | Lua 中间件、缓存、高亮、NEI 适配 | PinIn/形码实现 |
 | `NechConfig` | cfg 读写、模式/开关 | 搜索实现 |
 | Lua | 文本/查询的字符串变换 | 物品注册表、NBT、配方 |
 
@@ -101,5 +106,4 @@ Match.contains(text, query)
 - 形码匹配按单字处理，不支持小鹤音形的词级缩写（例如 `dxug` 代表“大学生”）；
 - 小鹤双拼/形码模式强制关闭模糊音；
 - 省略 `;` 时会尝试多种分段，结果可能变多；
-- `core` 目前只抽出了形码匹配，PinIn/键盘/模糊音仍在 `Match` 中；
 - NEI 专用 ASM 转换器仍在 `core.transform`，移植到其他平台时需要替换。

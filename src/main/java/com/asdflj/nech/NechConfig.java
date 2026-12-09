@@ -1,10 +1,13 @@
 package com.asdflj.nech;
 
 import java.io.File;
+import java.util.EnumSet;
 import java.util.Locale;
 
 import net.minecraftforge.common.config.Configuration;
 
+import com.asdflj.nech.core.FuzzyFlag;
+import com.asdflj.nech.core.SearchOptions;
 import com.asdflj.nech.proxy.ClientProxy;
 import com.asdflj.nech.utils.Match;
 
@@ -146,6 +149,20 @@ public class NechConfig {
 
     public static boolean isFuzzyEnabled() {
         return KeyboardType == Spell.QUANPIN && EnableFuzzy;
+    }
+
+    public static SearchOptions searchOptions() {
+        EnumSet<FuzzyFlag> fuzzy = EnumSet.noneOf(FuzzyFlag.class);
+        if (isFuzzyEnabled()) {
+            if (EnableFZh2Z) fuzzy.add(FuzzyFlag.ZH2Z);
+            if (EnableFSh2S) fuzzy.add(FuzzyFlag.SH2S);
+            if (EnableFCh2C) fuzzy.add(FuzzyFlag.CH2C);
+            if (EnableFAng2An) fuzzy.add(FuzzyFlag.ANG2AN);
+            if (EnableFIng2In) fuzzy.add(FuzzyFlag.ING2IN);
+            if (EnableFEng2En) fuzzy.add(FuzzyFlag.ENG2EN);
+            if (EnableFU2V) fuzzy.add(FuzzyFlag.U2V);
+        }
+        return new SearchOptions(KeyboardType.get(), fuzzy, isShapeMarkerEnabled());
     }
 
     public static void reload() {

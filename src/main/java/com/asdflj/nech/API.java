@@ -9,7 +9,7 @@ public class API {
     public static API INSTANCE = new API();
 
     public PinIn getPinIn() {
-        return Match.context;
+        return Match.pinIn();
     }
 
     public boolean contains(String s1, String s2) {
