@@ -159,15 +159,15 @@ jbr;      双拼 jb，形码 r
 - `?a` 匹配所有以 a 结尾的形码；
 - `??` 匹配任意双拼码。
 
-## 5. `CoreMatchEngine` 目标设计（下一阶段）
+## 5. `CoreMatchEngine`（已实现）
 
-当前 `core` 只有 `ShapeMatcher`；PinIn、键盘和模糊音仍在 `utils.Match`。  
-下一步把普通拼音和形码统一进 core：
+当前 `core` 已经包含普通拼音/双拼和形码：
 
 ```text
 core/
 ├── SearchEngine.java       接口
 ├── SearchOptions.java      键盘 / 模糊音 / 形码开关
+├── FuzzyFlag.java          模糊音枚举
 ├── PinInLoader.java        PinIn 字典加载 + 扩展字符
 ├── ShapeMatcher.java       形码匹配
 └── CoreMatchEngine.java    PinIn + 形码
@@ -177,15 +177,11 @@ core/
 
 ```java
 public final class SearchOptions {
-    public final Keyboard keyboard;   // PinIn Keyboard
-    public final boolean fZh2Z;
-    public final boolean fSh2S;
-    public final boolean fCh2C;
-    public final boolean fAng2An;
-    public final boolean fIng2In;
-    public final boolean fEng2En;
-    public final boolean fU2V;
+    public final Keyboard keyboard;       // PinIn Keyboard
+    public final Set<FuzzyFlag> fuzzyFlags;
     public final boolean shapeMarker;
+
+    public boolean fuzzy(FuzzyFlag flag);
 }
 ```
 
@@ -199,6 +195,7 @@ public final class CoreMatchEngine implements SearchEngine {
     public Boolean shapeMatch(String text, String query);
     public boolean matches(String text, String query);
     public PinIn pinIn();
+    public ShapeMatcher shapeMatcher();
     public void refresh();
 }
 ```
@@ -206,38 +203,32 @@ public final class CoreMatchEngine implements SearchEngine {
 职责：
 
 - `normalContains`：纯 PinIn 全拼/双拼；
-- `shapeMatch`：`ShapeMatcher`，仅在 `shapeMarker=true` 且普通匹配失败后使用；
+- `shapeMatch`：`ShapeMatcher`，仅在 `shapeMarker=true` 且查询长度 >= 3 时尝试；
 - `matches`：`normalContains || shapeMatch`；
-- `pinIn()`：给 NEI 高亮和旧接口复用；
-- `configure`：把 cfg 的键盘/模糊音/形码开关应用到 PinIn；
+- `pinIn()`：给 NEI 高亮和 `API.getPinIn()` 使用；
+- `configure`：应用键盘/模糊音/形码开关；
 - `refresh`：清空形码缓存。
 
-### `Match` 的职责变化
+### `Match` 的职责
 
-`Match` 保留平台相关部分：
+`Match` 现在只保留平台相关部分：
 
 - Lua `textMiddleware` / `inputMiddleware`；
 - NEI 输入缓存；
 - 高亮；
-- `SEARCH_ENGINE` 适配。
+- `SEARCH_ENGINE` 适配；
+- 普通匹配失败后的 `CORE.shapeMatch` 调用。
 
-普通匹配和形码匹配改为调用 `CoreMatchEngine`。  
-这样 JEI/EMI/原版适配器只需要：
+普通匹配和形码匹配都委托给 `CoreMatchEngine`。
+
+### 平台适配器
+
+JEI/EMI/原版适配器只需要：
 
 1. 构造 `CoreMatchEngine`；
 2. 从平台配置生成 `SearchOptions`；
-3. 提供物品名/tooltip 和查询。
-
-### 迁移步骤
-
-1. 新增 `SearchOptions` / `PinInLoader` / `CoreMatchEngine`；
-2. 把 `Match.Loader`、PinIn `context`、形码 `ShapeMatcher` 移入 core；
-3. `Match` 改为委托；
-4. `NechConfig` 增加 `toSearchOptions()`；
-5. 保持 NEI 行为不变，跑现有测试；
-6. 之后再接 JEI/EMI 时复用 `CoreMatchEngine`。
-
-当前这一步尚未实现，属于下一阶段的独立 PR。
+3. 提供物品名/tooltip 和查询；
+4. 自己处理中间件、配置和高亮。
 
 ## 6. 示例
 

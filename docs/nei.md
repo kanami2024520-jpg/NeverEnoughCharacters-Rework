@@ -86,8 +86,8 @@ Lua text middleware
 
 - 应用 Lua `textMiddleware`；
 - 应用 `inputMiddleware`（Lua 查询规则、电压拆分）；
-- 调用 PinIn；
-- 普通匹配失败后调用 `ShapeMatcher`；
+- 调用 `CoreMatchEngine.normalContains`；
+- 普通匹配失败后调用 `CoreMatchEngine.shapeMatch`；
 - 结果缓存与高亮。
 
 ### 匹配顺序
@@ -96,9 +96,9 @@ Lua text middleware
 1. textMiddleware
 2. containsNormal
    - inputMiddleware
-   - PinIn.contains
+   - CoreMatchEngine.normalContains
 3. 如果普通匹配失败：
-   ShapeMatcher.match
+   CoreMatchEngine.shapeMatch
 ```
 
 普通双拼/全拼优先，避免形码猜测影响 `wdke -> 外壳` 这类正常查询。

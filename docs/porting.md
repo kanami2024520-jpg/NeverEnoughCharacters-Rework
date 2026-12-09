@@ -115,7 +115,7 @@ public final class MyPlatformSearchEngine implements SearchEngine {
 
 ## 7. 当前状态
 
-- `ShapeMatcher` 已平台无关；
+- `ShapeMatcher`、`CoreMatchEngine` 已平台无关；
 - `SearchEngine` 接口已存在；
-- `Match` 仍是 NEI 适配层；
-- `CoreMatchEngine`（PinIn + 键盘 + 模糊音）是下一步。
+- `CoreMatchEngine` 已包含 PinIn、键盘、模糊音和形码；
+- `Match` 只保留 Lua 中间件、缓存、高亮和 NEI 适配。
