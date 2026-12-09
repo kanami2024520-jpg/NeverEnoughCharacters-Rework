@@ -22,13 +22,19 @@ import java.util.logging.Logger;
  * </p>
  *
  * <pre>
- *   jb;ra     -> 双拼 jb，形码 ra
+ *   jbra;     -> 双拼 jb，形码 ra，分号在字尾
+ *   jbra      -> 没有分号时也会尝试“jb + ra”等可能
+ *   jb;ra     -> 旧写法，仍然兼容
  *   j`;ra     -> 声母 j，韵母未知，形码 ra
  *   ``;ra     -> 双拼两键都未知，形码 ra
  *   jb;`a     -> 双拼 jb，形码第一键未知，第二键 a
  *   jb;a`     -> 双拼 jb，形码第一键 a，第二键未知
  *   jb;``     -> 双拼 jb，形码 1~2 键都未知
  * </pre>
+ *
+ * A token must contain at least one ';' or backtick to enter shape mode. Once it
+ * does, the rest of the token may omit ';' and the matcher tries all 0~2 shape
+ * keys per character.
  *
  * This class must stay free of Minecraft/NEI dependencies so other loaders and
  * search mods can reuse it.
@@ -37,11 +43,13 @@ public final class ShapeMatcher {
 
     private static final Logger LOGGER = Logger.getLogger("NeverEnoughCharacters-Core");
     private static final int MAX_SHAPE_LENGTH = 2;
+    private static final int RESULT_CACHE_MAX = 4096;
 
     private final Map<String, Set<Character>> codeToChars = new HashMap<>();
     private final Map<Character, Set<String>> charToShapes = new HashMap<>();
     private final Map<String, Set<Character>> shapeToChars = new HashMap<>();
     private final Map<String, Set<Character>> allowedCache = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> resultCache = new ConcurrentHashMap<>();
 
     private boolean available = false;
 
@@ -66,51 +74,38 @@ public final class ShapeMatcher {
             return null;
         }
 
+        String cacheKey = token + '\u0000' + name;
+        Boolean cached = resultCache.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+
         Map<Long, Boolean> memo = new HashMap<>();
+        boolean result = false;
         for (int start = 0; start < name.length(); start++) {
             if (matchFrom(token, 0, name, start, memo)) {
-                return Boolean.TRUE;
+                result = true;
+                break;
             }
         }
-        return Boolean.FALSE;
+        if (resultCache.size() > RESULT_CACHE_MAX) {
+            resultCache.clear();
+        }
+        resultCache.put(cacheKey, result);
+        return result;
     }
 
     /**
-     * Used by NEI highlighting. Backtick queries have no plain-shuangpin form.
+     * Used by NEI highlighting. Shape queries no longer have a single plain
+     * shuangpin form once the semicolon is optional.
      */
     public String toShuangpinQuery(String query) {
-        if (!available || query.indexOf('`') >= 0) {
-            return null;
-        }
-        String token = query.toLowerCase(Locale.ROOT);
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < token.length();) {
-            char c = token.charAt(i);
-            if (c == ';' && i >= 2) {
-                String code = token.substring(i - 2, i);
-                int skip = 0;
-                for (int len = MAX_SHAPE_LENGTH; len >= 1; len--) {
-                    if (i + 1 + len <= token.length()) {
-                        String shape = token.substring(i + 1, i + 1 + len);
-                        if (isKeyPattern(shape) && shape.indexOf('`') < 0 && !allowedForUnit(code, shape).isEmpty()) {
-                            skip = len;
-                            break;
-                        }
-                    }
-                }
-                if (skip > 0) {
-                    i += 1 + skip;
-                    continue;
-                }
-            }
-            sb.append(c);
-            i++;
-        }
-        return sb.toString();
+        return null;
     }
 
     public void refresh() {
         allowedCache.clear();
+        resultCache.clear();
     }
 
     private boolean matchFrom(String token, int tokenPos, String name, int namePos, Map<Long, Boolean> memo) {
@@ -131,9 +126,11 @@ public final class ShapeMatcher {
 
         if (tokenPos + 2 <= token.length() && isKey(token.charAt(tokenPos)) && isKey(token.charAt(tokenPos + 1))) {
             String codePattern = token.substring(tokenPos, tokenPos + 2);
-            int next = tokenPos + 2;
-            if (next < token.length() && token.charAt(next) == ';') {
-                int shapeStart = next + 1;
+            int afterCode = tokenPos + 2;
+
+            // Old form: code;shape.
+            if (afterCode < token.length() && token.charAt(afterCode) == ';') {
+                int shapeStart = afterCode + 1;
                 for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
                     if (shapeStart + len > token.length()) {
                         break;
@@ -152,8 +149,39 @@ public final class ShapeMatcher {
                     }
                 }
             } else {
+                // New form: code + shape (1~2 keys) + ';'.
+                for (int len = 1; len <= MAX_SHAPE_LENGTH; len++) {
+                    int semi = afterCode + len;
+                    if (semi < token.length() && token.charAt(semi) == ';') {
+                        String shapePattern = token.substring(afterCode, semi);
+                        if (isKeyPattern(shapePattern)) {
+                            Set<Character> allowed = allowedForUnit(codePattern, shapePattern);
+                            if (!allowed.isEmpty() && allowed.contains(nameChar)
+                                && matchFrom(token, semi + 1, name, namePos + 1, memo)) {
+                                memo.put(key, Boolean.TRUE);
+                                return true;
+                            }
+                        }
+                    }
+                }
+
+                // Optional semicolon: try code + 2 shape keys, code + 1 shape key, then code only.
+                for (int len = MAX_SHAPE_LENGTH; len >= 1; len--) {
+                    if (afterCode + len <= token.length()) {
+                        String shapePattern = token.substring(afterCode, afterCode + len);
+                        if (isKeyPattern(shapePattern)) {
+                            Set<Character> allowed = allowedForUnit(codePattern, shapePattern);
+                            if (!allowed.isEmpty() && allowed.contains(nameChar)
+                                && matchFrom(token, afterCode + len, name, namePos + 1, memo)) {
+                                memo.put(key, Boolean.TRUE);
+                                return true;
+                            }
+                        }
+                    }
+                }
+
                 Set<Character> allowed = allowedForUnit(codePattern, null);
-                if (allowed.contains(nameChar) && matchFrom(token, next, name, namePos + 1, memo)) {
+                if (allowed.contains(nameChar) && matchFrom(token, afterCode, name, namePos + 1, memo)) {
                     memo.put(key, Boolean.TRUE);
                     return true;
                 }
