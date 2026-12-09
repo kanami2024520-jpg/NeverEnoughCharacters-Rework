@@ -4,6 +4,18 @@
 
 这是 NeverEnoughCharacters-Rework 的小鹤双拼/音形分支，面向 GTNH 1.7.10 的 NEI。支持全拼、小鹤双拼、小鹤双拼 + 形码辅助，以及反引号单键通配；配置写在 `config/NeverEnoughCharacters.cfg`，过滤规则可用 Lua 扩展。
 
+## 文档
+
+详细结构、API、Lua、NEI 适配和构建发布说明见 [docs/README.md](docs/README.md)。
+
+- [架构与目录](docs/architecture.md)
+- [核心 API](docs/core-api.md)
+- [配置与命令](docs/configuration.md)
+- [Lua 规则](docs/lua.md)
+- [NEI 适配](docs/nei.md)
+- [构建与发布](docs/build-release.md)
+- [移植指南](docs/porting.md)
+- [形码表](docs/dictionary.md)
 
 ## 配置（cfg）
 
