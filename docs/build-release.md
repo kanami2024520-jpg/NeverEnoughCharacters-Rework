@@ -24,7 +24,7 @@ build/libs/
 `build.gradle.kts` 中固定：
 
 ```kotlin
-version = "1.0.0"
+version = "1.1.0"
 
 base {
     archivesName.set("NEI-1.7.10-GTNH-flypy")
@@ -34,15 +34,15 @@ base {
 主 jar：
 
 ```text
-NEI-1.7.10-GTNH-flypy-1.0.0.jar
+NEI-1.7.10-GTNH-flypy-1.1.0.jar
 ```
 
 其他构建产物：
 
 ```text
-NEI-1.7.10-GTNH-flypy-1.0.0-dev.jar
-NEI-1.7.10-GTNH-flypy-1.0.0-dev-preshadow.jar
-NEI-1.7.10-GTNH-flypy-1.0.0-sources.jar
+NEI-1.7.10-GTNH-flypy-1.1.0-dev.jar
+NEI-1.7.10-GTNH-flypy-1.1.0-dev-preshadow.jar
+NEI-1.7.10-GTNH-flypy-1.1.0-sources.jar
 ```
 
 默认发布只使用主 jar；其他 jar 只保留在 GitHub Actions artifact 里给开发者。
@@ -102,7 +102,7 @@ Release NEI-1.7.10-GTNH-flypy
 正式发布只上传：
 
 ```text
-NEI-1.7.10-GTNH-flypy-1.0.0.jar
+NEI-1.7.10-GTNH-flypy-1.1.0.jar
 ```
 
 不会把 dev/sources/preshadow 放进 Release asset。
@@ -112,11 +112,11 @@ NEI-1.7.10-GTNH-flypy-1.0.0.jar
 确认代码和 Action 构建通过后：
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
-然后 Release 工作流会用 `v1.0.0` 创建正式 Release，并设为 latest。
+然后 Release 工作流会用 `v1.1.0` 创建正式 Release，并设为 latest。
 
 如果只是日常构建，不需要打 tag；`main` push 会自动更新 `pre-latest`。
 
@@ -135,7 +135,7 @@ git push origin v1.0.0
 当前版本：
 
 ```text
-1.0.0
+1.1.0
 ```
 
 版本号在 `build.gradle.kts` 的 `version` 中维护。

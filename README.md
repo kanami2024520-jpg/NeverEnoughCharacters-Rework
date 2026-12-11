@@ -2,28 +2,56 @@
 
 > **本项目使用 AI 辅助编写。**
 
-这是 `NeverEnoughCharacters-Rework` 的小鹤双拼/音形分支，面向 **GTNH 1.7.10 + NEI 2.0**。
+这是 `NeverEnoughCharacters-Rework` 的 **小鹤双拼 + 小鹤音形混合输入** 分支，面向 **GTNH 1.7.10 + NEI 2.0**。
 
-支持：
+全拼和小鹤双拼是上游原本就有的能力，本项目保留支持；这个分支的重点是**把双拼和形码放进同一个查询里**：
 
-- 全拼
-- 小鹤双拼
-- 小鹤双拼 + 形码辅助
-- 结尾 `;` 标记形码
-- 反引号单键通配
-- Lua 过滤规则
-- `/nech code` 查询字的双拼/形码
-- cfg 配置与游戏内热重载
+- 知道读音：只写双拼，例如 `ff` 粉、`ic` 超；
+- 知道写法：在双拼后补 1~2 位形码，例如 `ybjd` 铟、`ict` 超；
+- 同一个词里可以 2 码、3 码、4 码混着写，例如 `ybjdff` 铟粉、`icuiksict` 超时空超；
+- 英文、数字原样写，例如 `4xjbraxmlj` 4x金线缆；
+- `;` 不是必须的，大多数场景不加也能得到理想结果，只在需要明确结束或缩小范围时使用。
 
-当前版本：**1.0.0**
+形码表覆盖 8000+ 汉字，常用字基本都在表内。
+
+当前版本：**1.1.0**
+
+## 混合输入示例
+
+```text
+ybjdff        铟fen          铟粉
+4xjbraxmlj    4x金xianlan    4x金线缆
+icuiksict     chaoshikong超   超时空超
+gajv          钆
+``jvdk        ``jv ding      钆锭/钇锭
+```
+
+| 输入 | 结果 | 拆法 |
+|---|---|---|
+| `ybjdff` | 铟粉 | `yb` 铟 + `jd` 形码；`ff` 粉 |
+| `4xjbraxmlj` | 4x金线缆 | `4x` 原样；`jbra` 金；`xm` 线；`lj` 缆 |
+| `icuiksict` | 超时空超 | `ic` 超；`ui` 时；`ks` 空；`ict` 超（`ic` + `t`） |
+| `gajv` | 钆 | `ga` 钆；`jv` 形码 |
+
+反引号示例：
+
+```text
+``jvdk   -> 钆锭 / 钇锭
+```
+
+- 一个反引号表示这一键未知；
+- 两个反引号表示双拼两键都未知；
+- `jv` 是钆/钇共用的形码，`dk` 是锭的双拼。
+
+这些例子体现的是同一件事：**知道读音、知道写法，就可以 3 码/4 码混着输入。**
 
 ## 下载
 
-- [GitHub Release v1.0.0](https://github.com/kanami2024520-jpg/NeverEnoughCharacters-Rework-flypy/releases/tag/v1.0.0)
+- [GitHub Release v1.1.0](https://github.com/kanami2024520-jpg/NeverEnoughCharacters-Rework-flypy/releases/tag/v1.1.0)
 - [GitHub Actions 构建产物](https://github.com/kanami2024520-jpg/NeverEnoughCharacters-Rework-flypy/actions)
 
 ```text
-NEI-1.7.10-GTNH-flypy-1.0.0.jar
+NEI-1.7.10-GTNH-flypy-1.1.0.jar
 ```
 
 ## 安装
@@ -35,18 +63,19 @@ NEI-1.7.10-GTNH-flypy-1.0.0.jar
    - `config/NeverEnoughCharacters.cfg`
    - `pinin/common.lua`
    - `pinin/gtnh.lua`
+5. 进入游戏后切到混合模式：
+
+   ```text
+   /nech mode xiaohe_shape
+   ```
+
+   然后就可以按下面的混合模式搜索。
 
 ## 功能
 
-### 普通拼音
+### 混合模式
 
-- 全拼：`wdke` 在双拼模式下不生效，全拼模式按全拼匹配；
-- 小鹤双拼：`wdke` 匹配“外壳”；
-- 普通双拼优先匹配，避免形码猜测干扰正常查询。
-
-### 小鹤双拼 + 形码
-
-在 `xiaohe_shape` 模式下，可以用 `;` 给单字加形码：
+在 `xiaohe_shape` 模式下，每个字先写 2 键双拼，后面可以再补 1~2 键形码：
 
 ```text
 jbr; / jbra;   金
@@ -55,39 +84,27 @@ dsa; / dsad;   东
 xlmx;          想
 ```
 
-示例：
+也可以和英文、数字、其他字混在同一个查询里：
 
 ```text
-hljbra; ingot
+hljbra; ingot   -> 黄金 + ingot
+4xjbraxmlj      -> 4x金线缆
+ybjdff          -> 铟粉
 ```
 
-表示：
+不知道某个字怎么拆时，用 `/nech code 金锭` 查它的双拼、形码和组合码。
+
+### `;` 是可选的
+
+大多数查询不需要 `;`：
 
 ```text
-hljbra; -> 黄金（黄 hl + 金 jb + 形码 ra）
-ingot   -> 普通英文搜索词
+ybjdff
+4xjbraxmlj
+icuiksict
+gajv
+``jvdk
 ```
-
-`hljbr;` 也可以；金同时保留了 3 键简码和 4 键全码。
-
-连续写：
-
-```text
-xlmx;iidsa;xi
-```
-
-拆开：
-
-```text
-xlmx;   -> 想
-ii      -> 吃
-dsa;    -> 东
-xi      -> 西
-```
-
-即“想吃东西”。
-
-### 省略 `;` 自动猜
 
 匹配顺序：
 
@@ -95,13 +112,7 @@ xi      -> 西
 2. 普通匹配没有结果时，再尝试形码猜测；
 3. token 里带 `;` 或反引号时，优先按形码规则解析。
 
-```text
-jbrxlmx;    -> 金 + 想
-jbr;xlmxii  -> 金 + 想 + 吃
-jbr         -> 普通双拼没结果时，尝试金（jb + 形码 r）
-```
-
-加 `;` 是为了明确结束这个字、缩小范围；不加就让程序猜。
+所以不加 `;` 也不会一上来就乱猜。`;` 只作为保守补充：候选太多、同音字干扰，或者你想把某一段形码明确锁死时再加。
 
 ### 反引号单键通配
 
@@ -122,6 +133,16 @@ jbr;       -> 双拼 jb，形码 r
 - `东`：`dsa` 和 `dsad` 都匹配；
 - `罐`：只有 `grf` 匹配，`grff` 不匹配；
 - `想`：使用 `xlmx`。
+
+所以 `金` 既可以用 3 键 `jbr`，也可以用 4 键 `jbra`，按需要选。
+
+### 普通拼音（上游保留）
+
+全拼和小鹤双拼是上游原本就有的能力，不是本分支新增的重点：
+
+- 全拼：`wdke` 在双拼模式下不生效，全拼模式按全拼匹配；
+- 小鹤双拼：`wdke` 匹配“外壳”；
+- 普通双拼优先匹配，避免形码猜测干扰正常查询。
 
 ### Lua 规则
 
@@ -153,6 +174,8 @@ S:KeyboardType=quanpin
 小鹤双拼             KeyboardType=xiaohe
 小鹤双拼 + 形码辅助  KeyboardType=xiaohe_shape
 ```
+
+混合模式对应 `xiaohe_shape`。
 
 ### 模糊音
 
@@ -219,7 +242,7 @@ B:EnableLuaRules=true
 
 ## 注意
 
-- 省略 `;` 时会尝试多种分段，结果可能变多，也可能误匹配；
+- `;` 是保守补充：普通匹配优先，失败后才走形码猜测，结果可能变多，也可能误匹配；
 - 不支持小鹤音形的词级缩写（例如 `dxug` 代表“大学生”）；
 - `MV`、`HV`、`LV`、`ULV` 等英文/数字 token 会按原样参与匹配；
 - NEI 设置界面不再提供 NECH 选项；
@@ -230,14 +253,16 @@ B:EnableLuaRules=true
 构建产物：
 
 ```text
-NEI-1.7.10-GTNH-flypy-1.0.0.jar
+NEI-1.7.10-GTNH-flypy-1.1.0.jar
 ```
 
 当前正式发布：
 
 ```text
-v1.0.0  Latest
+v1.1.0  Latest
 ```
+
+历史版本见 [Releases](https://github.com/kanami2024520-jpg/NeverEnoughCharacters-Rework-flypy/releases)。
 
 构建产物不提交到 Git 仓库：
 
