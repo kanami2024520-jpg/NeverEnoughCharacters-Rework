@@ -38,6 +38,8 @@ public final class ShapeMatcher {
     public Boolean match(String name, String query);
     public String toShuangpinQuery(String query);
     public void refresh();
+    public List<Reading> readings(char c);
+    public int characterCount();
 }
 ```
 
@@ -139,6 +141,7 @@ jbr;      双拼 jb，形码 r
 | 索引 | 内容 |
 |---|---|
 | `entries` | `(字, 双拼, 形码)` 条目集合 |
+| `readings` | `字 -> [Reading(双拼, 形码列表)]`，按字反查 |
 
 数据按 `primary` 的实际编码生成：
 
@@ -159,6 +162,25 @@ jbr;      双拼 jb，形码 r
 - `?a` 匹配所有以 a 结尾的形码；
 - `??` 匹配任意双拼码。
 
+### `CodeLookup`
+
+`com.asdflj.nech.core.CodeLookup` 是 `/nech code` 的数据层，同样不依赖 Minecraft：
+
+```java
+CodeLookup lookup = new CodeLookup(shapeMatcher);
+List<CodeLookup.Unit> units = lookup.resolve("4x金线缆");
+lookup.shuangpin(text);   // 逐字双拼，首读音
+lookup.shortest(text);    // 逐字双拼 + 最短形码
+lookup.longest(text);     // 逐字双拼 + 最长形码
+```
+
+`resolve` 会把文本拆成：
+
+- 汉字：带全部读音和形码候选；
+- 连续非汉字：一个字面量单元（如 `4x`）。
+
+因此命令、tooltip 和未来的平台适配器可以共用同一套反查逻辑。
+
 ## 5. `CoreMatchEngine`（已实现）
 
 当前 `core` 已经包含普通拼音/双拼和形码：
@@ -169,7 +191,8 @@ core/
 ├── SearchOptions.java      键盘 / 模糊音 / 形码开关
 ├── FuzzyFlag.java          模糊音枚举
 ├── PinInLoader.java        PinIn 字典加载 + 扩展字符
-├── ShapeMatcher.java       形码匹配
+├── ShapeMatcher.java       形码匹配 + 反查索引
+├── CodeLookup.java         字 -> 双拼/形码候选
 └── CoreMatchEngine.java    PinIn + 形码
 ```
 

@@ -2,6 +2,18 @@ nech.message.reload=正在重新加载配置和Lua脚本
 nech.message.done=加载结束
 nech.message.set=%s = %s
 nech.message.mode=模式 = %s
-nech.message.usage=/nech <reload|mode|fuzzy|lua|verbose|profile> [value]
+nech.message.usage=/nech <reload|mode|fuzzy|lua|verbose|profile|code> [value]
 nech.message.invalid=无效参数: %s
 nech.message.lua_script.invalid_file=无效lua脚本%s
+nech.message.code.empty=请输入要查询的文字，例如 /nech code 金锭
+nech.message.code.count_chars=%s 字
+nech.message.code.count_chars_all=%s 个字符
+nech.message.code.literal=原样
+nech.message.code.missing=码表无此字
+nech.message.code.shuangpin=双拼:
+nech.message.code.shortest=最短:
+nech.message.code.longest=最长:
+nech.message.code.result=码:
+nech.message.code.multi_reading=* 多音字，最短/最长取首读音
+nech.message.code.too_many=一次最多查询 %s 个词，多出的已忽略
+nech.message.code.mode_hint=当前模式 %s 不启用形码，可 /nech mode xiaohe_shape
