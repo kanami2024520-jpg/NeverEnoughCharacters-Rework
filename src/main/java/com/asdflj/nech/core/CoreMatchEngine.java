@@ -17,6 +17,7 @@ public final class CoreMatchEngine implements SearchEngine {
 
     private final PinIn pinIn;
     private final ShapeMatcher shapeMatcher;
+    private final CodeLookup codeLookup;
     private volatile SearchOptions options;
 
     public CoreMatchEngine(InputStream shapeData) {
@@ -24,6 +25,7 @@ public final class CoreMatchEngine implements SearchEngine {
             .accelerate(true)
             .commit();
         this.shapeMatcher = new ShapeMatcher(shapeData);
+        this.codeLookup = new CodeLookup(this.shapeMatcher);
     }
 
     public void configure(SearchOptions options) {
@@ -71,6 +73,10 @@ public final class CoreMatchEngine implements SearchEngine {
 
     public ShapeMatcher shapeMatcher() {
         return shapeMatcher;
+    }
+
+    public CodeLookup codeLookup() {
+        return codeLookup;
     }
 
     public void refresh() {

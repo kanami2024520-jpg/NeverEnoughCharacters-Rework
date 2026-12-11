@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -47,6 +48,7 @@ public final class ShapeMatcher {
     private static final int RESULT_CACHE_MAX = 4096;
 
     private final List<Entry> entries = new ArrayList<>();
+    private final Map<Character, List<Reading>> readings = new HashMap<>();
     private final Map<String, Set<Character>> allowedCache = new ConcurrentHashMap<>();
     private final Map<String, Boolean> resultCache = new ConcurrentHashMap<>();
 
@@ -103,6 +105,27 @@ public final class ShapeMatcher {
     public void refresh() {
         allowedCache.clear();
         resultCache.clear();
+    }
+
+    /**
+     * Returns all 双拼 readings for a character, with the shape codes that
+     * belong to each reading sorted from shortest to longest.
+     *
+     * <p>
+     * The returned list is never {@code null}; an unknown character yields an
+     * empty list.
+     * </p>
+     */
+    public List<Reading> readings(char c) {
+        List<Reading> list = readings.get(c);
+        return list == null ? Collections.emptyList() : list;
+    }
+
+    /**
+     * Number of distinct characters present in the shape table.
+     */
+    public int characterCount() {
+        return readings.size();
     }
 
     private boolean matchFrom(String token, int tokenPos, String name, int namePos, Map<Long, Boolean> memo) {
@@ -251,6 +274,29 @@ public final class ShapeMatcher {
                 char c = parts[0].charAt(0);
                 entries.add(new Entry(c, shuangpin, shape));
                 chars.add(c);
+
+                List<Reading> list = readings.get(c);
+                if (list == null) {
+                    list = new ArrayList<>();
+                    readings.put(c, list);
+                }
+                Reading reading = null;
+                for (Reading candidate : list) {
+                    if (candidate.shuangpin.equals(shuangpin)) {
+                        reading = candidate;
+                        break;
+                    }
+                }
+                if (reading == null) {
+                    reading = new Reading(shuangpin);
+                    list.add(reading);
+                }
+                reading.addShape(shape);
+            }
+            for (List<Reading> list : readings.values()) {
+                for (Reading reading : list) {
+                    reading.sortShapes();
+                }
             }
             available = !entries.isEmpty();
             LOGGER
@@ -270,6 +316,40 @@ public final class ShapeMatcher {
             this.ch = ch;
             this.shuangpin = shuangpin;
             this.shape = shape;
+        }
+    }
+
+    /**
+     * One 双拼 reading of a character and its available shape codes.
+     */
+    public static final class Reading {
+
+        private final String shuangpin;
+        private final List<String> shapes = new ArrayList<>();
+
+        private Reading(String shuangpin) {
+            this.shuangpin = shuangpin;
+        }
+
+        public String shuangpin() {
+            return shuangpin;
+        }
+
+        /**
+         * Shape codes for this reading, ordered from shortest to longest.
+         */
+        public List<String> shapes() {
+            return shapes;
+        }
+
+        private void addShape(String shape) {
+            if (!shapes.contains(shape)) {
+                shapes.add(shape);
+            }
+        }
+
+        private void sortShapes() {
+            shapes.sort((a, b) -> a.length() != b.length() ? Integer.compare(a.length(), b.length()) : a.compareTo(b));
         }
     }
 }

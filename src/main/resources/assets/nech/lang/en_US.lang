@@ -2,6 +2,18 @@ nech.message.reload=Reloading config and Lua scripts
 nech.message.done=Reload finished
 nech.message.set=%s = %s
 nech.message.mode=mode = %s
-nech.message.usage=/nech <reload|mode|fuzzy|lua|verbose|profile> [value]
+nech.message.usage=/nech <reload|mode|fuzzy|lua|verbose|profile|code> [value]
 nech.message.invalid=Invalid value: %s
 nech.message.lua_script.invalid_file=Invalid Lua script: %s
+nech.message.code.empty=Enter text to look up, e.g. /nech code 金锭
+nech.message.code.count_chars=%s char(s)
+nech.message.code.count_chars_all=%s character(s)
+nech.message.code.literal=as-is
+nech.message.code.missing=not in shape table
+nech.message.code.shuangpin=Shuangpin:
+nech.message.code.shortest=Shortest:
+nech.message.code.longest=Longest:
+nech.message.code.result=Code:
+nech.message.code.multi_reading=* Polyphonic: shortest/longest use the first reading
+nech.message.code.too_many=At most %s words per query; extra words ignored
+nech.message.code.mode_hint=Current mode %s does not enable shape codes; use /nech mode xiaohe_shape

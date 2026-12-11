@@ -33,7 +33,10 @@
 /nech mode quanpin|xiaohe|xiaohe_shape
 /nech fuzzy true|false
 /nech lua true|false
+/nech code 金锭
 ```
+
+`/nech code` 查询单个或多字的双拼、形码候选和组合码。
 
 ## 仓库
 

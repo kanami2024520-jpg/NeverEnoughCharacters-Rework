@@ -12,6 +12,7 @@
 - 结尾 `;` 标记形码
 - 反引号单键通配
 - Lua 过滤规则
+- `/nech code` 查询字的双拼/形码
 - cfg 配置与游戏内热重载
 
 当前版本：**1.0.0**
@@ -191,6 +192,28 @@ B:EnableLuaRules=true
 /nech verbose true|false
 /nech profile
 ```
+
+查询编码：
+
+```text
+/nech code 金锭
+```
+
+输出每个字的双拼、形码候选和可直接粘贴的组合码，支持一次查询多个词：
+
+```text
+[金锭]  2 字
+  金: jb + r/ra → jbr | jbra
+  锭: dk + jr → dkjr
+  双拼: jbdk
+  最短: jbrdkjr
+  最长: jbradkjr
+```
+
+- `最短`：逐字取双拼 + 最短形码；
+- `最长`：逐字取双拼 + 最长形码；
+- 两个汇总都取多音字的首读音；
+- 形码表覆盖 8000+ 汉字，常用字基本都在表内。
 
 `mode/fuzzy/lua` 会写回 cfg；`reload` 会重新读取 cfg、重建 Lua 中间件、刷新匹配器。
 

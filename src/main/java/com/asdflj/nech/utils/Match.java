@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 
 import com.asdflj.nech.NechConfig;
+import com.asdflj.nech.core.CodeLookup;
 import com.asdflj.nech.core.CoreMatchEngine;
 import com.asdflj.nech.core.SearchEngine;
 import com.asdflj.nech.proxy.ClientProxy;
@@ -46,6 +47,10 @@ public class Match {
 
     public static PinIn pinIn() {
         return CORE.pinIn();
+    }
+
+    public static CodeLookup codeLookup() {
+        return CORE.codeLookup();
     }
 
     public static int rank(Object o, String s1, String s2) {
